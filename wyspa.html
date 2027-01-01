@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super Zoo: Wyspa Klocków</title>
+<meta name="claude:search" content="Gra przeglądarkowa 3D dla 1 do 4 osób na jednej klawiaturze, cała oparta na współpracy. Ekipa buduje wspólną wyspę z kolorowych klocków, a zwierzaki z kart Super Zoo przypływają z prośbami i na niej zamieszkują. W drugim trybie wszyscy razem wspinają się na szczyt i pomagają sobie supermocami. Gra kreatywna i kooperacyjna przy jednym komputerze, polskie napisy.">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="wyspa/wyspa.css">
+</head>
+<body class="wyspa">
+<div id="stage">
+  <canvas id="arena"></canvas>
+  <div id="floats" aria-hidden="true"></div>
+
+  <div id="tools" hidden></div>
+  <div id="goal" hidden><b></b><span></span></div>
+  <div id="ask" hidden></div>
+  <div id="news" role="status" hidden></div>
+  <div id="track" hidden><div class="rail"></div><i class="sea"></i><div class="dots"></div></div>
+  <div id="sides"></div>
+  <div id="seats3d"></div>
+  <p id="status" role="status" hidden></p>
+  <div id="banner" hidden></div>
+
+  <section id="title" class="screen">
+    <h1>Super Zoo</h1>
+    <p class="sub">Wyspa Klocków</p>
+    <div id="modes">
+      <button data-mode="build"><span class="name">Nasza wyspa</span><span>Budujcie razem, co chcecie. Zwierzaki przypływają z prośbami i zamieszkują to, co dla nich wymyślicie.</span><span class="go">Budujemy!</span></button>
+      <button data-mode="climb"><span class="name">Razem na szczyt</span><span>Woda rośnie, więc dobudowujcie sobie drogę i pomagajcie mocami. Serca macie wspólne, a puchar jest dla wszystkich.</span><span class="go">Wspinamy się!</span></button>
+    </div>
+    <p class="note">Dla 1 do 4 graczy przy jednym komputerze<a id="other" href="index.html" hidden>Zagraj w Arenę Żywiołów</a></p>
+  </section>
+
+  <section id="result" class="screen veil" hidden></section>
+  <section id="pause" class="screen veil" hidden></section>
+
+  <div id="corner">
+    <button id="sound" title="Dźwięk (M)" aria-label="Dźwięk"></button>
+    <button id="full" title="Pełny ekran" aria-label="Pełny ekran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  </div>
+</div>
+<p id="nokeys">Ta gra potrzebuje klawiatury. Otwórz ją na komputerze.</p>
+
+<script src="lib/three.min.js"></script>
+<script src="js/heroes.js"></script>
+<script src="assets/heroes.data.js"></script>
+<script src="wyspa/controls.js"></script>
+<script src="js/input.js"></script>
+<script src="js/sound.js"></script>
+<script src="wyspa/blocks.js"></script>
+<script src="wyspa/world.js"></script>
+<script src="wyspa/sim.js"></script>
+<script src="wyspa/zoo.js"></script>
+<script src="wyspa/view.js"></script>
+<script src="wyspa/store.js"></script>
+<script src="wyspa/game.js"></script>
+</body>
+</html>

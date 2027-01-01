@@ -1,0 +1,73 @@
+/* Wyspa Klocków. Wspólne rzeczy (scena, przyciski, klawisze, wynik) są w css/style.css. */
+.wyspa { background: #1b1340; }
+#floats { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#floats span { position: absolute; translate: -50% -100%; padding: 7px 14px 5px; border-radius: 12px; background: var(--ink); color: var(--cream); font: 400 19px/1.1 Bungee, sans-serif; white-space: nowrap; border: 3px solid var(--p); animation: float 1.5s var(--ease) forwards; }
+@keyframes float { 0% { transform: translateY(16px) scale(.8); opacity: 0; } 15%, 75% { transform: none; opacity: 1; } 100% { transform: translateY(-26px); opacity: 0; } }
+
+/* ---------- okładka ---------- */
+.wyspa #title { background: linear-gradient(#1b1340b8, #1b134000 42%, #1b134000 55%, #1b1340cc); }
+.wyspa #title h1 { top: 60px; font-size: 150px; }
+.wyspa #title .sub { top: 224px; }
+#modes { position: absolute; left: 50%; translate: -50% 0; bottom: 74px; display: grid; grid-template-columns: 500px 500px; gap: 26px; }
+#modes button { display: grid; grid-template-rows: auto 1fr auto; gap: 12px; justify-items: start; text-align: left; padding: 24px 26px; border-radius: 22px; background: var(--cream); color: var(--ink); font: 500 20px/1.35 Rubik, sans-serif; border: 8px solid transparent; background-clip: padding-box; }
+#modes button .name { font-size: 38px; }
+#modes button .go { background: var(--navy); color: var(--cream); font: 400 22px/1 Bungee, sans-serif; padding: 13px 20px 11px; border-radius: 12px; margin-top: 4px; }
+#modes button.on { border-color: var(--sun); transform: translateY(-6px); } #modes button.on .go { background: var(--red); }
+.wyspa #title .note { position: absolute; left: 0; right: 0; bottom: 26px; text-align: center; font-size: 19px; }
+
+/* ---------- gracze: dołączanie, wybór bohatera i pasek klocków ---------- */
+#seats3d { position: absolute; left: 16px; right: 16px; bottom: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-items: end; pointer-events: none; }
+.slot { border-radius: 18px; background: #2c205eee; color: var(--cream); overflow: hidden; border: 5px solid var(--p); }
+.slot > header { display: flex; align-items: center; gap: 10px; background: var(--p); color: #fff; padding: 6px 14px 8px; font: 400 19px/1 Bungee, sans-serif; white-space: nowrap; } .slot > header span { margin-left: auto; font: 700 15px/1 Rubik, sans-serif; }
+.slot .in { padding: 12px 14px; display: grid; gap: 9px; font-size: 17px; line-height: 1.3; }
+.slot .keys { margin: 0; gap: 18px; } .slot .acts { gap: 7px; } .slot .acts kbd { min-width: 34px; }
+.slot .hint { font-size: 15px; }
+.slot.small { background: #2c205ec9; } .slot.small .in { padding: 9px 12px; font-size: 16px; display: flex; align-items: center; gap: 9px; flex-wrap: nowrap; }
+.slot.pick { background: var(--cream); color: var(--ink); }
+.slot .who { display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; gap: 8px; text-align: center; } .slot .who .name { font-size: 21px; } .slot .who small { display: block; font-size: 15px; color: var(--muted); margin-top: 3px; }
+.slot .arrow { font: 700 26px/34px Rubik, sans-serif; color: #fff; background: var(--navy); border-radius: 9px; }
+.slot p b { display: block; }
+.slot .foot { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; flex-wrap: wrap; } .slot .foot kbd { height: 28px; min-width: 28px; font-size: 15px; }
+.slot.bar { background: var(--cream); color: var(--ink); } .slot.bar .in { padding: 8px 10px 9px; gap: 6px; }
+.belt { display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; gap: 6px; } .belt div { display: flex; align-items: center; justify-content: center; gap: 6px; height: 58px; }
+.belt img { width: 38px; height: 38px; border-radius: 9px; opacity: .6; } .belt img.far { width: 28px; height: 28px; opacity: .35; } .belt img.now { width: 56px; height: 56px; border-radius: 13px; opacity: 1; box-shadow: 0 0 0 4px var(--p); margin: 0 4px; }
+.belt kbd { min-width: 34px; padding: 0 4px; }
+.bar .label { display: flex; align-items: baseline; justify-content: center; gap: 7px; height: 22px; font-size: 15px; white-space: nowrap; } .bar .label b { font: 400 17px/1 Bungee, sans-serif; } .bar .label span { color: var(--muted); }
+
+/* ---------- narzędzia i cel ---------- */
+#tools { position: absolute; left: 16px; top: 12px; display: flex; gap: 10px; } #tools button { background: #2c205ed9; color: var(--cream); display: flex; align-items: center; gap: 9px; height: 46px; padding: 6px 14px 6px 8px; font-size: 16px; white-space: nowrap; }
+#tools kbd { min-width: 30px; height: 30px; font-size: 15px; background: #fff; box-shadow: 0 3px 0 #b9a98c; } #tools b { color: var(--sun); }
+@media (hover: hover) { #tools button:hover { background: #453889; } }
+#status { position: absolute; left: 50%; translate: -50% 0; top: 76px; padding: 13px 24px 11px; border-radius: 14px; background: #1b1340e6; color: var(--sun); height: auto; font: 400 22px/1.15 Bungee, sans-serif; text-align: center; white-space: nowrap; }
+#goal { position: absolute; left: 50%; translate: -50% 0; top: 10px; display: flex; align-items: center; gap: 14px; padding: 9px 22px 7px; border-radius: 14px; background: #1b1340d9; white-space: nowrap; font-size: 18px; } #goal .hearts { display: flex; gap: 4px; } #goal .hearts svg { width: 30px; display: block; }
+#track { position: absolute; left: 172px; top: 84px; width: 26px; height: 740px; }
+#track .rail { position: absolute; inset: 0; border-radius: 13px; border: 4px solid var(--cream); background: linear-gradient(#ffd23e 0 3%, #6a4fc4 3% 10%, #cfe6ff 10% 29%, #b9503c 29% 50%, #f2b25c 50% 72%, #6dbb4f 72%); }
+#track .sea { position: absolute; left: 4px; right: 4px; bottom: 4px; height: calc(100% - 8px); border-radius: 9px; background: #1d73d6; transform-origin: 50% 100%; border-top: 3px solid #fff; }
+#track .dots i { position: absolute; left: 50%; bottom: 0; width: 36px; height: 36px; margin: 0 0 -18px -18px; border-radius: 50%; border: 4px solid #fff; background: var(--p); color: #fff; display: grid; place-items: center; font: 400 17px/1 Bungee, sans-serif; }
+
+/* ---------- prośby zwierzaków ---------- */
+#ask { position: absolute; left: 16px; top: 72px; width: 318px; display: grid; gap: 10px; }
+#ask .card { background: var(--cream); color: var(--ink); border-radius: 18px; padding: 12px 14px 13px; display: grid; gap: 10px; font-size: 17px; line-height: 1.3; } #ask .quiet { background: #2c205ed9; color: var(--cream); padding: 11px 14px; }
+#ask .top { display: grid; grid-template-columns: 78px 1fr; gap: 12px; align-items: center; } #ask .art { height: 66px; border-radius: 10px; background: var(--c) center 60%/cover; } #ask small { font-size: 15px; font-weight: 700; color: var(--muted); } #ask .name { font-size: 20px; line-height: 1.05; margin-top: 3px; }
+.pips { display: flex; gap: 4px; } .pips i { flex: 1; height: 14px; border-radius: 5px; background: var(--band); } .pips i.on { background: #2fa85a; }
+#ask .with { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 700; } #ask .with img { width: 32px; height: 32px; border-radius: 8px; } #ask .with button { margin-left: auto; min-width: 0; padding: 5px 11px 5px 6px; font-size: 15px; background: var(--band); color: var(--ink); display: flex; align-items: center; gap: 7px; } #ask .with kbd { min-width: 26px; height: 26px; font-size: 14px; }
+.faces { background: #2c205ed9; color: var(--cream); border-radius: 14px; padding: 9px 12px 10px; display: grid; gap: 7px; font-size: 15px; } .faces b { color: var(--sun); } .faces div { display: flex; flex-wrap: wrap; gap: 5px; }
+.faces i { width: 44px; height: 32px; border-radius: 8px; background: #ffffff1f center/38px 27px no-repeat; filter: grayscale(1) brightness(.35); opacity: .75; } .faces i.on { filter: none; opacity: 1; background-color: #ffffff33; }
+#news { position: absolute; left: 50%; translate: -50% 0; top: 76px; display: flex; align-items: center; gap: 20px; padding: 16px 30px 16px 22px; border-radius: 22px; background: var(--cream); color: var(--ink); border: 6px solid var(--sun); white-space: nowrap; animation: pop .35s var(--ease); } #news[hidden] { display: none; }
+#news img { height: 92px; max-width: 150px; object-fit: contain; } #news .name { font-size: 30px; } #news p { font-size: 19px; margin-top: 7px; }
+
+/* ---------- panele wspinaczki ---------- */
+.climber { position: absolute; width: 150px; padding: 7px; border-radius: 16px; background: var(--cream); color: var(--ink); border: 5px solid var(--p); display: grid; gap: 7px; }
+.climber.s0 { left: 10px; top: 84px; } .climber.s1 { right: 10px; top: 84px; } .climber.s2 { right: 10px; bottom: 76px; } .climber.s3 { left: 10px; bottom: 76px; }
+.climber .art { height: 84px; border-radius: 8px; background: var(--c) center 60%/cover; position: relative; } .climber .art b { position: absolute; left: -12px; top: -12px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--p); color: #fff; font: 400 19px/1 Bungee, sans-serif; }
+.climber .name { font-size: 15px; text-align: center; white-space: nowrap; }
+.climber .stock { display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--band); border-radius: 10px; padding: 5px; font: 400 24px/1 Bungee, sans-serif; font-variant-numeric: tabular-nums; } .climber .stock img { width: 32px; height: 32px; border-radius: 8px; } .climber .stock.none { background: #f3b6ae; }
+.climber .legend { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; font-size: 14px; } .climber .legend kbd { height: 24px; min-width: 26px; padding: 0 6px; font-size: 13px; border-radius: 6px; box-shadow: 0 2px 0 #b9a98c; }
+
+/* ---------- pauza i wynik ---------- */
+.islands { display: flex; align-items: center; gap: 10px; margin: 4px 0; } .islands button { min-width: 0; padding: 13px 20px; } .islands button.on { background: var(--sun); }
+.box .note { max-width: 560px; color: #cfc4ff; } button.sure { background: var(--red); color: #fff; } @media (hover: hover) { button.sure:hover { background: #dd2f4c; } }
+.wyspa .win h2 { font-size: 56px; }
+.team .heroes { display: flex; align-items: end; justify-content: center; gap: 26px; height: 270px; } .team .heroes img { height: 250px; max-width: 330px; object-fit: contain; object-position: 50% 100%; } .team .heroes img:nth-last-child(n+4), .team .heroes img:nth-last-child(n+4) ~ img { max-width: 260px; }
+.score b { font-size: 20px; }
+.back { position: absolute; left: 20px; top: 16px; color: var(--cream); }
