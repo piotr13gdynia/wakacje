@@ -13,8 +13,10 @@ globalThis.WY = globalThis.WY || {};
     inside(x, y, z) { return x >= 0 && y >= 0 && z >= 0 && x < this.w && y < this.h && z < this.d; }
     get(x, y, z) { return this.inside(x, y, z) ? this.data[this.i(x, y, z)] : 0; }
     put(x, y, z, b) { if (this.inside(x, y, z)) this.data[this.i(x, y, z)] = b; }
-    // Najwyższy klocek w kolumnie, licząc w dół od podanej wysokości. Zwraca wysokość powierzchni albo -1.
-    top(x, z, from = this.h - 1) { for (let y = Math.min(from, this.h - 1); y >= 0; y--) if (this.get(x, y, z)) return y + 1; return -1; }
+    // Klocek, na którym można stanąć. Woda i kwiatki się nie liczą.
+    solid(x, y, z) { const b = this.get(x, y, z); return b !== 0 && !WY.BLOCKS[b].soft; }
+    // Najwyższy twardy klocek w kolumnie, licząc w dół od podanej wysokości. Zwraca wysokość powierzchni albo -1.
+    top(x, z, from = this.h - 1) { for (let y = Math.min(from, this.h - 1); y >= 0; y--) if (this.solid(x, y, z)) return y + 1; return -1; }
     // Zapis: pary „numer klocka, ile razy z rzędu”.
     save() {
       const out = []; let run = 0, cur = this.data[0];
@@ -47,13 +49,14 @@ globalThis.WY = globalThis.WY || {};
       for (let y = 0; y < h; y++) w.put(x, y, z, y === 0 ? ID.base : h <= 3 ? ID.sand : y === h - 1 ? ID.grass : y > h - 3 ? ID.dirt : ID.stone);
     }
     // Drzewa, zawsze z dala od środka, gdzie jest miejsce na budowę
-    for (let n = 0, made = 0; n < 200 && made < 7; n++) {
+    const trees = [];
+    for (let n = 0; n < 200 && trees.length < 7; n++) {
       const x = 4 + Math.floor(r() * (W - 8)), z = 3 + Math.floor(r() * (D - 7)), h = w.top(x, z);
-      if (w.get(x, h - 1, z) !== ID.grass || Math.abs(x - W / 2) < 5) continue;
+      if (w.get(x, h - 1, z) !== ID.grass || Math.abs(x - W / 2) < 5 || trees.some(([a, b]) => Math.abs(a - x) < 4 && Math.abs(b - z) < 4)) continue;
       const t = 2 + Math.floor(r() * 2), fruit = [ID.leaf, ID.leaf, ID.pink, ID.yellow][Math.floor(r() * 4)];
       for (let y = 0; y < t; y++) w.put(x, h + y, z, ID.wood);
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let y = 0; y < 2; y++) if (Math.abs(a) + Math.abs(b) < 2 || y === 0) w.put(x + a, h + t + y, z + b, fruit === ID.leaf || r() > 0.3 ? ID.leaf : fruit);
-      made++;
+      trees.push([x, z]);
     }
     // Mały plac z klockami specjalnymi, żeby od razu było co wypróbować
     const cx = W / 2, cz = D / 2 + 3;

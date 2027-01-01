@@ -5,7 +5,7 @@ Dwie gry przeglądarkowe dla 1 do 4 osób przy jednym komputerze, z bohaterami z
 | Gra | Plik | O co chodzi |
 |---|---|---|
 | Arena Żywiołów | `index.html` | labirynt z góry, podkładanie żywiołów, kto zostanie ostatni |
-| Wyspa Klocków | `wyspa.html` | świat 3D z klocków: budowanie własnej wyspy albo wyścig na szczyt |
+| Wyspa Klocków | `wyspa.html` | świat 3D z klocków na współpracę: wspólna wyspa albo wspólna wspinaczka |
 
 Wystarczy dwuklik w plik. Nic nie trzeba instalować ani budować.
 
@@ -31,9 +31,11 @@ Atak specjalny kosztuje trzy pioruny energii. Energia zbiera się sama i wypada 
 
 ## Wyspa Klocków
 
-**Buduj wyspę** to spokojne budowanie z 21 rodzajów klocków. Sprężyny wybijają w górę, lód ślizga, żar parzy, a rozbita grzmotka wybucha. Są trzy osobne wyspy i zapisują się same. Można dołączyć i zmienić bohatera w każdej chwili.
+Gra w całości na współpracę. Nikt tu z nikim nie przegrywa.
 
-**Na szczyt!** to wyścig po puchar na wysokości 64 klocków. Woda rośnie, więc trzeba skakać i dobudowywać sobie drogę. Skrzynka daje 5 klocków, kopanie po jednym, a piorun odpala supermoc bohatera. Trzy kąpiele i koniec.
+**Nasza wyspa** to wspólne budowanie z 25 rodzajów klocków. Można robić, co się chce, a co jakiś czas przypływa zwierzak z kart i o coś prosi: o drapak, basen, latarnię, gniazdo. Gdy ekipa to zbuduje, zwierzak zamieszkuje na wyspie. Nie ma czasu ani punktów, a prośbę można zamienić na inną. Są trzy osobne wyspy i zapisują się same razem z mieszkańcami.
+
+**Razem na szczyt** to wspinaczka na wysokość 64 klocków. Serca są wspólne, skrzynki i moce pomagają całej ekipie, a kto zostanie daleko w tyle, leci bańką do reszty. Gdy pierwsza osoba stanie na szczycie, woda się zatrzymuje i czeka. Wygrana jest wtedy, gdy na górze był każdy. Przed startem klawisz 1 ustawia wodę: spokojną, szybką albo żadną.
 
 ### Sterowanie na Wyspie
 
@@ -45,7 +47,7 @@ Atak specjalny kosztuje trzy pioruny energii. Energia zbiera się sama i wypada 
 | 3 na laptopie | I J K L | O | P | `[` | U i `]` |
 | pad | krzyżak albo gałka | A | X | B | LB i RB |
 
-Klocek stawiany w skoku trafia pod nogi. Przytrzymany klawisz budowania robi kładkę. W trybie budowania C obraca kamerę, N włącza noc, Backspace cofa.
+Klocek stawiany w skoku trafia pod nogi. Przytrzymany klawisz budowania robi kładkę. Na kolegę można wskoczyć i się od niego odbić. W budowaniu C obraca kamerę, N włącza noc, Backspace cofa, a 1 zmienia prośbę.
 
 ## Gdzie co jest
 
@@ -56,6 +58,7 @@ Klocek stawiany w skoku trafia pod nogi. Przytrzymany klawisz budowania robi kł
 | `js/engine.js`, `js/maps.js`, `js/bots.js`, `js/render.js`, `js/game.js` | Arena: zasady, plansze, przeciwnicy, obraz, ekrany |
 | `wyspa/blocks.js` | lista klocków i ich rysunki, nowy klocek dopisuje się na końcu listy |
 | `wyspa/world.js`, `wyspa/sim.js` | Wyspa: świat i zasady |
+| `wyspa/zoo.js` | Wyspa: prośby zwierzaków, nową dopisuje się do listy `ASKS` |
 | `wyspa/view.js`, `wyspa/game.js`, `wyspa/store.js`, `wyspa/controls.js` | Wyspa: obraz 3D, ekrany, zapis, przyciski |
 | `assets/` | bohaterowie bez tła, ilustracje z kart, czcionki Bungee i Rubik (licencja OFL) |
 | `lib/three.min.js` | biblioteka 3D three.js r160 (licencja MIT) |
@@ -67,7 +70,7 @@ Po zmianie grafik w `assets/heroes/` uruchom `node tools/pack-heroes.mjs`, żeby
 ```
 node --test tests/engine.test.js   # Arena: zasady i moce
 node tests/balance.js 200          # Arena: boty grają 200 rund, widać kto za mocny
-node --test tests/wyspa.test.js    # Wyspa: zasady, zapis, bot wchodzi na 40 wież
+node --test tests/wyspa.test.js    # Wyspa: zasady, prośby, zapis, boty wchodzą na wieże
 node tests/browser.js              # Arena w przeglądarce, wymaga Playwrighta
 node tests/browser-wyspa.js        # Wyspa w przeglądarce, wymaga Playwrighta
 ```

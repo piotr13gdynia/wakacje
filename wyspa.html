@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Super Zoo: Wyspa Klocków</title>
-<meta name="claude:search" content="Gra przeglądarkowa 3D dla 1 do 4 osób na jednej klawiaturze. Zwierzęcy superbohaterowie z kart Super Zoo budują własną wyspę z kolorowych klocków albo ścigają się na szczyt wieży przed rosnącą wodą. Budowanie, skakanie, kopanie, polskie napisy. Gra kreatywna i zręcznościowa, multiplayer przy jednym komputerze.">
+<meta name="claude:search" content="Gra przeglądarkowa 3D dla 1 do 4 osób na jednej klawiaturze, cała oparta na współpracy. Ekipa buduje wspólną wyspę z kolorowych klocków, a zwierzaki z kart Super Zoo przypływają z prośbami i na niej zamieszkują. W drugim trybie wszyscy razem wspinają się na szczyt i pomagają sobie supermocami. Gra kreatywna i kooperacyjna przy jednym komputerze, polskie napisy.">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="wyspa/wyspa.css">
@@ -16,6 +16,8 @@
 
   <div id="tools" hidden></div>
   <div id="goal" hidden><b></b><span></span></div>
+  <div id="ask" hidden></div>
+  <div id="news" role="status" hidden></div>
   <div id="track" hidden><div class="rail"></div><i class="sea"></i><div class="dots"></div></div>
   <div id="sides"></div>
   <div id="seats3d"></div>
@@ -26,8 +28,8 @@
     <h1>Super Zoo</h1>
     <p class="sub">Wyspa Klocków</p>
     <div id="modes">
-      <button data-mode="build"><span class="name">Buduj wyspę</span><span>21 rodzajów klocków, w tym sprężyny, lód i grzmotki. Wyspa zapisuje się sama.</span><span class="go">Budujemy!</span></button>
-      <button data-mode="climb"><span class="name">Na szczyt!</span><span>Woda rośnie, a Ty skaczesz, dobudowujesz drogę i gonisz po puchar. Kto pierwszy na górze?</span><span class="go">Wspinamy się!</span></button>
+      <button data-mode="build"><span class="name">Nasza wyspa</span><span>Budujcie razem, co chcecie. Zwierzaki przypływają z prośbami i zamieszkują to, co dla nich wymyślicie.</span><span class="go">Budujemy!</span></button>
+      <button data-mode="climb"><span class="name">Razem na szczyt</span><span>Woda rośnie, więc dobudowujcie sobie drogę i pomagajcie mocami. Serca macie wspólne, a puchar jest dla wszystkich.</span><span class="go">Wspinamy się!</span></button>
     </div>
     <p class="note">Dla 1 do 4 graczy przy jednym komputerze<a id="other" href="index.html" hidden>Zagraj w Arenę Żywiołów</a></p>
   </section>
@@ -51,6 +53,7 @@
 <script src="wyspa/blocks.js"></script>
 <script src="wyspa/world.js"></script>
 <script src="wyspa/sim.js"></script>
+<script src="wyspa/zoo.js"></script>
 <script src="wyspa/view.js"></script>
 <script src="wyspa/store.js"></script>
 <script src="wyspa/game.js"></script>

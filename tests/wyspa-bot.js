@@ -20,9 +20,9 @@ module.exports = function climber(S, p) {
       if (Math.hypot(dx, dz) < 0.2) return false;
       const d = Math.abs(dx) > 0.2 ? (dx > 0 ? 1 : 3) : dz > 0 ? 2 : 0, fx = flo(p.x + WY.DX[d] * 0.55), fz = flo(p.z + WY.DZ[d] * 0.55), y = flo(p.y + 0.05);
       inp.dir = d;
-      const hole = W.inside(fx, y, fz) && !W.get(fx, y - 1, fz) && !W.get(fx, y - 2, fz);
+      const hole = W.inside(fx, y, fz) && !W.solid(fx, y - 1, fz) && !W.solid(fx, y - 2, fz);
       if (hole && p.ground && p.blocks > 0) { inp.build = true; return true; }
-      const wall = W.get(fx, y, fz) && W.get(fx, y + 1, fz);
+      const wall = W.solid(fx, y, fz) && W.solid(fx, y + 1, fz);
       if (wall && p.ground) inp.dig = S.time % 0.4 < 0.02;
       inp.move = [WY.DX[d] * (d % 2 ? Math.min(1, Math.abs(dx) * 3) : 0), WY.DZ[d] * (d % 2 ? 0 : Math.min(1, Math.abs(dz) * 3))];
       return true;
@@ -37,7 +37,7 @@ module.exports = function climber(S, p) {
     else if (Math.abs(p.x - edge) > 0.25) go(edge, p.z);
     else if (p.ground) {
       const x = flo(p.x), z = flo(p.z), y = flo(p.y + 0.05);
-      if (W.get(x, y + 1, z) || W.get(x, y + 2, z)) { inp.dir = 0; inp.dig = stuck % 10 === 0; } else { inp.jump = true; rise = true; }
+      if (W.solid(x, y + 1, z) || W.solid(x, y + 2, z)) { inp.dir = 0; inp.dig = stuck % 10 === 0; } else { inp.jump = true; rise = true; }
     }
   };
 };

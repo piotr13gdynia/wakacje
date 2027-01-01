@@ -28,9 +28,14 @@ const url = 'file://' + path.join(__dirname, '..', 'wyspa.html');
     await all(p, ['KeyF']); await p.waitForTimeout(200); await all(p, ['KeyC']); const c = await pos(); await p.keyboard.down('KeyD'); await p.waitForTimeout(500); await p.keyboard.up('KeyD'); const d = await pos();
     assert.ok(d[0][1] < c[0][1] - 0.2, 'po obrocie kamery prawo oznacza inną stronę świata ' + JSON.stringify([c[0], d[0]]));
 
+    // Prośba zwierzaka: przypływa, ekipa buduje, zwierzak zamieszkuje, a kolejną prośbę można zamienić.
+    await p.waitForFunction(() => WY.debug.S.zoo.ask); assert.match(await p.textContent('#ask'), /prosi/); const ask = await S(p, () => WY.debug.S.zoo.ask); await all(p, ['Digit1']); assert.notEqual(await S(p, () => WY.debug.S.zoo.ask), ask, 'inna prośba');
+    await S(p, () => { const s = WY.debug.S; s.zoo.ask = 'skunksik'; s.zoo.wait = 0; for (let x = 12; x < 20; x++) s.world.put(x, 6, 12, WY.ID.flower); s.edits++; s.dirty = true; });
+    await p.waitForSelector('#news:not([hidden])'); assert.match(await p.textContent('#news'), /Skunksik zostaje/); assert.match(await p.textContent('.faces'), /1 z 11/);
+
     // Zapis: po zamknięciu i otwarciu strony wyspa jest taka sama, a druga wyspa jest osobna.
     await all(p, ['Escape']); const mine = await S(p, () => WY.debug.S.world.save()); await p.close(); p = await open(ctx); await p.click('[data-mode=build]'); await p.waitForFunction(() => WY.debug.screen === 'play');
-    assert.equal(await S(p, () => WY.debug.S.world.save()), mine, 'wyspa wróciła');
+    assert.equal(await S(p, () => WY.debug.S.world.save()), mine, 'wyspa wróciła'); assert.deepEqual(await S(p, () => Object.keys(WY.debug.S.zoo.home)), ['skunksik'], 'mieszkaniec wrócił');
     await all(p, ['Escape']); await p.click('[data-island="2"]'); await p.waitForTimeout(300); assert.notEqual(await S(p, () => WY.debug.S.world.save()), mine);
     await all(p, ['Escape']); await p.click('[data-island="1"]'); await p.waitForTimeout(300); assert.equal(await S(p, () => WY.debug.S.world.save()), mine, 'powrót na pierwszą');
     await ctx.close();
@@ -42,10 +47,12 @@ const url = 'file://' + path.join(__dirname, '..', 'wyspa.html');
     await all(p, ['Space']); await all(p, ['Space', 'Slash']); await p.waitForFunction(() => WY.debug.S.running);
     await all(p, ['Numpad0']); assert.equal(await S(p, () => WY.debug.S.players.length), 2, 'po starcie nikt nie dołącza');
     await all(p, ['Escape']); const t = await S(p, () => WY.debug.S.time); await p.waitForTimeout(300); assert.equal(await S(p, () => WY.debug.S.time), t, 'pauza'); await all(p, ['Escape']);
-    await S(p, () => { const q = WY.debug.S.players[0]; q.x = 10; q.z = 3; q.y = WY.SUMMIT + 0.2; }); await p.waitForFunction(() => WY.debug.screen === 'result'); assert.match(await p.textContent('#result h2'), /zdobywa szczyt/);
+    const lift = (n) => S(p, (i) => { const q = WY.debug.S.players[i]; q.state = 'play'; q.x = 8 + i * 2; q.z = 3.5; q.vy = 0; q.y = WY.SUMMIT + 0.2; }, n);
+    await lift(0); await p.waitForFunction(() => WY.debug.S.waiting); await p.waitForTimeout(300); assert.ok(!(await S(p, () => WY.debug.S.over)), 'czekamy na całą ekipę'); assert.match(await p.textContent('#goal'), /Na szczyt idzie jeszcze/);
+    await lift(1); await p.waitForFunction(() => WY.debug.screen === 'result'); assert.match(await p.textContent('#result h2'), /Cała ekipa na szczycie/);
     await p.waitForTimeout(1400); await all(p, ['Space']); await p.waitForFunction(() => WY.debug.screen === 'play' && !WY.debug.S.running); assert.deepEqual(await S(p, () => WY.debug.S.players.map((q) => q.state)), ['play', 'play'], 'rewanż tą samą ekipą');
-    await p.waitForFunction(() => WY.debug.S.running); await S(p, () => { WY.debug.S.players.forEach((q) => { q.hearts = 1; q.safe = 0; }); WY.debug.S.players.forEach((q) => { q.hero = SZ.HEROES[1]; }); WY.debug.S.water = 9; });
-    await p.waitForFunction(() => WY.debug.screen === 'result'); await p.click('[data-do=title]'); await p.waitForTimeout(300); assert.equal(await S(p, () => WY.debug.screen), 'title'); await ctx.close();
+    await p.waitForFunction(() => WY.debug.S.running); await S(p, () => { WY.debug.S.hearts = 1; WY.debug.S.players.forEach((q) => { q.safe = 0; q.hero = SZ.HEROES[1]; }); WY.debug.S.water = 9; });
+    await p.waitForFunction(() => WY.debug.screen === 'result'); assert.match(await p.textContent('#result h2'), /woda była szybsza/); await p.click('[data-do=title]'); await p.waitForTimeout(300); assert.equal(await S(p, () => WY.debug.screen), 'title'); await ctx.close();
   };
   await Promise.all([building(), climbing()]);
   assert.deepEqual(errs, []); console.log('wyspa w przeglądarce: wszystko działa'); await b.close();

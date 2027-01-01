@@ -8,32 +8,32 @@ globalThis.WY = globalThis.WY || {};
   const HALF = 0.3, TALL = 0.9, GRAVITY = 26, MAX = 30; // MAX: najwięcej klocków w zapasie
   const COLORS = [ID.red, ID.blue, ID.yellow, ID.pink]; // w trybie Na szczyt! każdy buduje swoim kolorem
 
-  // Co bohater potrafi na stałe. Supermoc z kart odpala się po złapaniu pioruna.
+  // Co bohater potrafi na stałe. Supermoc odpala się po złapaniu pioruna i zawsze pomaga całej ekipie.
   WY.PERKS = {
     grzmot: 'Biega najszybciej i nie boi się piorunów.',
-    skunksik: 'Po piorunie startuje jak rakieta na zielonej chmurze.',
-    kletron: 'Pierwsza kąpiel w wodzie nic go nie kosztuje.',
+    skunksik: 'Skacze trochę wyżej na własnym gazie.',
+    kletron: 'Jego pierwsza kąpiel nic ekipy nie kosztuje.',
     trampolina: 'Skacze na dwa klocki w górę.',
-    potykacz: 'Nikt go nie przewróci, skacząc mu na głowę.',
+    potykacz: 'Kto skoczy mu na grzbiet, wybija się bardzo wysoko.',
     zebacz: 'Jednym kłapnięciem zjada dwa klocki.',
     slizgacz: 'Woda go wyrzuca i nie zabiera serca.',
     laser: 'Kopie na dwa klocki w głąb.',
-    ultrakolec: 'Kto mu skoczy na głowę, sam się przewraca.',
+    ultrakolec: 'Skrzynka daje mu dwa razy więcej klocków.',
     sauros: 'Trzymaj skok, a będzie szybował.',
     slon: 'Zaczyna z większym zapasem klocków.',
   };
   WY.POWERS = {
-    grzmot: 'Biegnie jak błyskawica i razi najbliższego rywala.',
-    skunksik: 'Wystrzeliwuje w górę i zostawia chmurę, która spowalnia.',
-    kletron: 'Przez chwilę nic go nie rusza.',
-    trampolina: 'Ogromny skok.',
-    potykacz: 'Przewraca wszystkich, którzy stoją na ziemi.',
-    zebacz: 'Zjada wielki kawał ściany i zabiera klocki.',
-    slizgacz: 'Chwilę pływa i mknie jak po maśle.',
-    laser: 'Wycina tunel przez całą planszę.',
-    ultrakolec: 'Dwa kolce trafiają dwóch rywali.',
+    grzmot: 'Cała ekipa biega jak błyskawica.',
+    skunksik: 'Zielona chmura unosi wszystkich dookoła.',
+    kletron: 'Przez chwilę nic nie rusza całej ekipy.',
+    trampolina: 'Ogromny skok i dwie sprężyny dla ekipy.',
+    potykacz: 'Układa się w długi kamienny most.',
+    zebacz: 'Zjada kawał ściany i dzieli się klockami.',
+    slizgacz: 'Cała ekipa przez chwilę pływa bez strat.',
+    laser: 'Wycina tunel i rozdaje klocki.',
+    ultrakolec: 'Każdy w ekipie dostaje 8 klocków.',
     sauros: 'Stawia kamienne schody w górę.',
-    slon: 'Wciąga wodę trąbą i sam wyskakuje na fali.',
+    slon: 'Wciąga trąbą dużo wody.',
   };
 
   WY.createSim = function ({ mode, seed = 1, world, level = 'calm' }) {
@@ -42,14 +42,14 @@ globalThis.WY = globalThis.WY || {};
       mode, level, seed, rng: WY.random(seed + 7), time: 0, running: mode === 'build',
       world: tower ? tower.world : world || WY.makeIsland(seed), path: tower ? tower.path : [],
       items: (tower ? tower.items : []).map((o, n) => ({ ...o, n })), nextItem: 1000,
-      players: [], water: mode === 'climb' ? 0.4 : WY.SEA, camY: 4, fuses: new Map(), crumbs: new Map(), strikes: [], clouds: [],
-      strikeTimer: 9, dropTimer: 6, ev: [], dirty: true, history: [], group: null, winner: null, over: false,
+      players: [], guests: [], zoo: null, edits: 0, hearts: 3, water: mode === 'climb' ? 0.4 : WY.SEA, camY: 4, fuses: new Map(), crumbs: new Map(), strikes: [], clouds: [],
+      strikeTimer: 9, dropTimer: 6, ev: [], dirty: true, history: [], group: null, won: false, over: false, waiting: false,
     };
     return S;
   };
 
   const say = (S, t, o) => S.ev.push({ t, ...o });
-  const solid = (S, x, y, z) => S.world.get(x, y, z) !== 0;
+  const solid = (S, x, y, z) => S.world.solid(x, y, z);
 
   // ------------------------------------------------------------ klocki
 
@@ -62,14 +62,14 @@ globalThis.WY = globalThis.WY || {};
     const i = w.i(x, y, z), old = w.data[i];
     if (old === b || (old && WY.BLOCKS[old].hard)) return false;
     if (S.group) S.group.push([i, old]);
-    w.data[i] = b; S.dirty = true; S.fuses.delete(i); S.crumbs.delete(i);
+    w.data[i] = b; S.dirty = true; S.edits++; S.fuses.delete(i); S.crumbs.delete(i);
     return true;
   }
   WY.undo = function (S) {
     const g = S.history.pop();
     if (!g) return false;
     for (const [i, old] of g.reverse()) S.world.data[i] = old;
-    S.dirty = true;
+    S.dirty = true; S.edits++;
     return true;
   };
 
@@ -77,7 +77,7 @@ globalThis.WY = globalThis.WY || {};
   const blocked = (S, x, y, z) => S.players.some((p) => p.state === 'play' && overlaps(p, x, y, z));
 
   function placeAt(S, x, y, z, b) {
-    if (!S.world.inside(x, y, z) || solid(S, x, y, z) || blocked(S, x, y, z)) return false;
+    if (!S.world.inside(x, y, z) || solid(S, x, y, z) || (!WY.BLOCKS[b].soft && blocked(S, x, y, z))) return false;
     begin(S); const ok = set(S, x, y, z, b); commit(S);
     if (ok) say(S, 'place', { x, y, z, b });
     return ok;
@@ -87,7 +87,7 @@ globalThis.WY = globalThis.WY || {};
   function digAt(S, x, y, z, quiet) {
     const b = S.world.get(x, y, z);
     if (!b || WY.BLOCKS[b].hard) return 0;
-    if (b === ID.boom && !quiet) { light(S, x, y, z); return 0; }
+    if ((b === ID.boom || b === ID.rocket) && !quiet) { light(S, x, y, z, b === ID.boom ? 1.5 : 0.7); return 0; }
     begin(S); const ok = set(S, x, y, z, 0); commit(S);
     if (ok) say(S, 'dig', { x, y, z, b });
     return ok ? b : 0;
@@ -99,19 +99,25 @@ globalThis.WY = globalThis.WY || {};
     if (!S.fuses.has(i)) { S.fuses.set(i, t); say(S, 'fuse', { x, y, z }); }
   }
 
+  // Fajerwerk leci w niebo i zapala sąsiednie, więc ich rząd robi cały pokaz.
+  function launch(S, x, y, z) {
+    begin(S); set(S, x, y, z, 0); commit(S);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) if (S.world.get(x + a, y + b, z + c) === ID.rocket) light(S, x + a, y + b, z + c, 0.45);
+    say(S, 'rocket', { x: x + 0.5, y: y + 0.5, z: z + 0.5, n: Math.floor(S.rng() * 5) });
+  }
+
   function explode(S, x, y, z) {
     const R = 2.3; begin(S); set(S, x, y, z, 0);
     for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) for (let c = -3; c <= 3; c++) {
       const k = S.world.get(x + a, y + b, z + c);
       if (!k || Math.hypot(a, b, c) > R) continue;
-      if (k === ID.boom) light(S, x + a, y + b, z + c, 0.15 + S.rng() * 0.25); else set(S, x + a, y + b, z + c, 0);
+      if (k === ID.boom || k === ID.rocket) light(S, x + a, y + b, z + c, 0.15 + S.rng() * 0.25); else set(S, x + a, y + b, z + c, 0);
     }
     commit(S);
-    for (const p of S.players) {
+    for (const p of S.players.concat(S.guests)) {
       const dx = p.x - x - 0.5, dy = p.y + 0.4 - y - 0.5, dz = p.z - z - 0.5, d = Math.hypot(dx, dy, dz) || 1;
       if (p.state !== 'play' || d > 4.2) continue;
       const k = (1 - d / 5.5) * 15; p.vx += (dx / d) * k; p.vz += (dz / d) * k; p.vy = Math.max(p.vy, 5 + k * 0.5);
-      if (S.mode === 'climb') stun(S, p, 0.6);
     }
     say(S, 'boom', { x: x + 0.5, y: y + 0.5, z: z + 0.5 });
   }
@@ -120,11 +126,11 @@ globalThis.WY = globalThis.WY || {};
   WY.targets = function (S, p) {
     const cx = Math.floor(p.x), cz = Math.floor(p.z), fy = Math.floor(p.y + 0.05), fx = cx + DX[p.dir], fz = cz + DZ[p.dir];
     let build = null, dig = null;
-    const empty = (x, y, z) => S.world.inside(x, y, z) && !solid(S, x, y, z) && !blocked(S, x, y, z);
+    const soft = WY.BLOCKS[p.mat].soft, empty = (x, y, z) => S.world.inside(x, y, z) && !solid(S, x, y, z) && S.world.get(x, y, z) !== p.mat && (soft || !blocked(S, x, y, z));
     if (!p.ground && p.air > 0.07) { const y = Math.floor(p.y + 0.001) - 1; if (empty(cx, y, cz)) build = [cx, y, cz]; } // w locie: pod siebie
     else for (let y = fy - 1; y <= fy + 2; y++) if (empty(fx, y, fz)) { build = [fx, y, fz]; break; }
-    // Kolejno: przed sobą, wyżej, sufit nad głową, próg przed nogami i na końcu pod siebie.
-    for (const [x, y, z] of [[fx, fy, fz], [fx, fy + 1, fz], [cx, fy + 1, cz], [cx, fy + 2, cz], [fx, fy - 1, fz], [cx, fy - 1, cz]]) {
+    // Kolejno: przed sobą, woda albo kwiatki, w których stoi, wyżej, sufit nad głową, próg przed nogami i na końcu pod siebie.
+    for (const [x, y, z] of [[fx, fy, fz], [cx, fy, cz], [fx, fy + 1, fz], [cx, fy + 1, cz], [cx, fy + 2, cz], [fx, fy - 1, fz], [cx, fy - 1, cz]]) {
       const b = S.world.get(x, y, z);
       if (b && !WY.BLOCKS[b].hard) { dig = [x, y, z]; break; }
     }
@@ -133,12 +139,13 @@ globalThis.WY = globalThis.WY || {};
 
   // ------------------------------------------------------------ gracze
 
+  const body = (hero, o) => ({
+    hero, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, dir: 2, face: 1, ground: false, air: 0, go: 0, blocks: 12, stun: 0, fast: 0, shield: 0, swim: 0, safe: 0,
+    jumpBuf: 0, buildCd: 0, digCd: 0, bubble: 0, catUsed: false, flash: 0, best: 0, hot: 0, tune: -1, stats: { place: 0, dig: 0, bolt: 0, crate: 0, hop: 0 }, input: { move: [0, 0], dir: -1, hold: {} }, ...o,
+  });
+
   WY.addPlayer = function (S, { slot, hero, dev }) {
-    const p = {
-      slot, hero, dev, state: 'pick', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, dir: 2, face: 1, ground: false, air: 0, go: 0,
-      mat: S.mode === 'climb' ? COLORS[slot] : WY.PALETTE[slot + 8], blocks: 12, hearts: 3, stun: 0, slow: 0, fast: 0, shield: 0, swim: 0, safe: 0,
-      jumpBuf: 0, buildCd: 0, digCd: 0, bubble: 0, catUsed: false, flash: 0, best: 0, hot: 0, input: { move: [0, 0], dir: -1, hold: {} },
-    };
+    const p = body(hero, { slot, dev, state: 'pick', mat: S.mode === 'climb' ? COLORS[slot] : WY.PALETTE[slot + 8] });
     S.players.push(p);
     if (S.mode === 'climb') { // na trawie u podnóża, tam gdzie żadna wysepka nie wisi nad głową ani nie zasłania widoku
       let best = null, cost = 1e9;
@@ -155,17 +162,43 @@ globalThis.WY = globalThis.WY || {};
     }
     return p;
   };
-  WY.confirmPlayer = function (S, p) { p.state = 'play'; p.vy = 0; p.safe = 1.5; p.blocks = S.mode === 'climb' && p.hero.id === 'slon' ? 20 : 12; say(S, 'pop', { p }); };
+  WY.confirmPlayer = function (S, p) { p.state = 'play'; p.vy = 0; p.safe = 1.5; p.blocks = S.mode === 'climb' && p.hero.id === 'slon' ? 20 : 12; S.hearts = 3 + playing(S).length; say(S, 'pop', { p }); };
   WY.removePlayer = (S, p) => { S.players.splice(S.players.indexOf(p), 1); };
 
   const playing = (S) => S.players.filter((p) => p.state === 'play');
-  const alive = WY.alive = (S) => S.players.filter((p) => p.state !== 'out');
-  const rivals = (S, p) => playing(S).filter((o) => o !== p);
 
-  function stun(S, p, t, by) {
-    if (p.shield > 0 || p.safe > 0 || p.stun > 0) return false;
-    p.stun = t; say(S, 'stun', { p, by });
-    return true;
+  // Wolne miejsce nad podłogą: zapamiętane piętro, a jeśli już go nie ma, najniższe suche w tej kolumnie.
+  function stand(S, [x, z, y]) {
+    const a = Math.floor(x), c = Math.floor(z), ok = (v) => v > 0 && !solid(S, a, v, c) && solid(S, a, v - 1, c);
+    if (ok(y)) return [x, z, y];
+    for (let v = Math.ceil(S.water); v < S.world.h; v++) if (ok(v)) return [x, z, v];
+    const px = S.world.w / 2 + 0.5, pz = S.world.d / 2 + 4.5; return [px, pz, S.world.top(Math.floor(px), Math.floor(pz))];
+  }
+  const fly = (S, g, from, d) => { const [x, z, y] = stand(S, g.home); g.state = 'bubble'; g.bubble = { t: 0, d, from, to: [x, y + 0.02, z] }; };
+  WY.sendHome = (S, g) => fly(S, g, [g.x, g.y, g.z], 2);
+
+  // Zwierzak, który mieszka na wyspie albo przypłynął z prośbą. Spaceruje w okolicy swojego miejsca.
+  WY.addGuest = function (S, hero, spot, arrives) {
+    const g = body(hero, { npc: true, slot: 0, state: 'play', mat: ID.leaf, home: spot, think: S.rng() * 2, walk: -1, party: 0 });
+    [g.x, g.z, g.y] = stand(S, spot);
+    if (arrives) fly(S, g, [S.world.w + 6, 9, g.z + 2], 3.2);
+    S.guests.push(g);
+    return g;
+  };
+  function stroll(S, g, dt) {
+    const far = Math.hypot(g.home[0] - g.x, g.home[1] - g.z);
+    if ((g.think -= dt) <= 0) {
+      g.think = 0.5 + S.rng() * 1.6; g.walk = Math.floor(S.rng() * 6) - 2;
+      if (far > 4 && S.rng() < 0.8) { const dx = g.home[0] - g.x, dz = g.home[1] - g.z; g.walk = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : dz > 0 ? 2 : 0; }
+    }
+    if (g.walk >= 0 && !g.wet) { const t = S.world.top(Math.floor(g.x + DX[g.walk] * 0.9), Math.floor(g.z + DZ[g.walk] * 0.9), Math.floor(g.y) + 2); if (t < S.water || t < g.y - 2.5) g.walk = -1; }
+    const k = g.party > 0 ? -1 : g.walk; g.party = Math.max(0, g.party - dt);
+    g.input = { move: k < 0 ? [0, 0] : [DX[k] * 0.55, DZ[k] * 0.55], dir: k, side: k === 1 ? 1 : k === 3 ? -1 : 0, hold: {}, jump: g.party > 0 ? g.ground : S.rng() < 0.004 };
+  }
+
+  function stun(S, p, t) {
+    if (p.shield > 0 || p.safe > 0 || p.stun > 0) return;
+    p.stun = t; say(S, 'stun', { p });
   }
 
   // Bańka niesie gracza na bezpieczną wysepkę blisko najwyższego kolegi.
@@ -189,54 +222,49 @@ globalThis.WY = globalThis.WY || {};
 
   function splash(S, p) {
     say(S, 'splash', { x: p.x, y: S.water, z: p.z });
-    if (p.swim > 0 || p.hero.id === 'slizgacz' || p.shield > 0) { p.vy = 15; p.y = Math.max(p.y, S.water); return; }
+    if (S.over || p.swim > 0 || p.hero.id === 'slizgacz' || p.shield > 0) { p.vy = 15; p.y = Math.max(p.y, S.water); return; }
     if (p.hero.id === 'kletron' && !p.catUsed) { p.catUsed = true; p.vy = 16; p.y = Math.max(p.y, S.water); say(S, 'text', { p, text: 'Kocie lądowanie!' }); return; }
-    p.hearts--; p.flash = 0.25; say(S, 'hurt', { p });
-    if (p.hearts <= 0) { p.state = 'out'; say(S, 'out', { p }); } else toBubble(S, p);
+    if (S.waiting) { toBubble(S, p); return; } // ktoś już jest na szczycie, więc reszta może próbować do skutku
+    S.hearts--; p.flash = 0.25; say(S, 'hurt', { p });
+    if (S.hearts <= 0) { S.over = true; say(S, 'lost', {}); } else toBubble(S, p);
   }
 
   // ------------------------------------------------------------ supermoce po złapaniu pioruna
 
+  const give = (S, n) => { for (const o of playing(S)) o.blocks = Math.min(MAX, o.blocks + n); };
+  const lay = (S, x, y, z, b) => { if (S.world.inside(x, y, z) && !solid(S, x, y, z) && !blocked(S, x, y, z) && set(S, x, y, z, b)) say(S, 'place', { x, y, z, b }); };
+  // Kierunek, w którym jest miejsce na most albo schody.
+  const roomy = (S, p, n) => (S.world.inside(Math.floor(p.x) + DX[p.dir] * n, 0, Math.floor(p.z) + DZ[p.dir] * n) ? p.dir : p.x < S.world.w / 2 ? 1 : 3);
   const POWER = {
-    grzmot(S, p) { p.fast = 7; const o = nearest(S, p)[0]; if (o) { say(S, 'bolt', { x: o.x, y: o.y, z: o.z }); stun(S, o, 1.1, p); } },
-    skunksik(S, p) { S.clouds.push({ x: p.x, y: p.y + 0.3, z: p.z, t: 5, owner: p }); p.vy = 15; },
-    kletron(S, p) { p.shield = 10; },
-    trampolina(S, p) { p.vy = 20; },
-    potykacz(S, p) { for (const o of rivals(S, p)) if (o.ground && Math.hypot(o.x - p.x, o.y - p.y, o.z - p.z) < 12) stun(S, o, 1.6, p); },
+    grzmot(S) { for (const o of playing(S)) o.fast = 7; },
+    skunksik(S, p) { S.clouds.push({ x: p.x, y: p.y + 0.3, z: p.z, t: 3 }); for (const o of playing(S)) if (Math.hypot(o.x - p.x, o.y - p.y, o.z - p.z) < 6) { o.vy = 15; o.ground = false; } },
+    kletron(S) { for (const o of playing(S)) o.shield = 10; },
+    trampolina(S, p) { const x = Math.floor(p.x), y = Math.floor(p.y + 0.05) - 1, z = Math.floor(p.z); for (const a of [-1, 1]) if (solid(S, x + a, y, z) && !solid(S, x + a, y + 1, z)) set(S, x + a, y, z, ID.spring); p.vy = 20; },
+    potykacz(S, p) { const d = roomy(S, p, 5), y = Math.floor(p.y + 0.05) - 1; for (let k = 1; k <= 7; k++) lay(S, Math.floor(p.x) + DX[d] * k, y, Math.floor(p.z) + DZ[d] * k, ID.stone); },
     zebacz(S, p) {
-      for (let k = 1; k <= 3; k++) for (let s = -1; s <= 1; s++) for (let y = 0; y < 3; y++) {
-        const x = Math.floor(p.x) + DX[p.dir] * k + DZ[p.dir] * s, z = Math.floor(p.z) + DZ[p.dir] * k + DX[p.dir] * s;
-        if (digAt(S, x, Math.floor(p.y + 0.05) + y, z, true)) p.blocks++;
-      }
-      p.blocks += 8;
+      for (let k = 1; k <= 3; k++) for (let s = -1; s <= 1; s++) for (let y = 0; y < 3; y++) digAt(S, Math.floor(p.x) + DX[p.dir] * k + DZ[p.dir] * s, Math.floor(p.y + 0.05) + y, Math.floor(p.z) + DZ[p.dir] * k + DX[p.dir] * s, true);
+      give(S, 5);
     },
-    slizgacz(S, p) { p.swim = 9; p.fast = 6; },
+    slizgacz(S) { for (const o of playing(S)) o.swim = 9; },
     laser(S, p) {
       const y = Math.floor(p.y + 0.05); say(S, 'beam', { x: p.x, y: p.y + 0.5, z: p.z, dir: p.dir });
-      for (let k = 1; k < 20; k++) for (let j = 0; j < 2; j++) if (digAt(S, Math.floor(p.x) + DX[p.dir] * k, y + j, Math.floor(p.z) + DZ[p.dir] * k, true)) p.blocks++;
-      for (const o of rivals(S, p)) { const a = (o.x - p.x) * DX[p.dir] + (o.z - p.z) * DZ[p.dir], off = Math.abs((o.x - p.x) * DZ[p.dir]) + Math.abs((o.z - p.z) * DX[p.dir]); if (a > 0 && off < 0.9 && Math.abs(o.y - p.y) < 1.5) stun(S, o, 1.2, p); }
-      p.blocks += 4;
+      for (let k = 1; k < 20; k++) for (let j = 0; j < 2; j++) digAt(S, Math.floor(p.x) + DX[p.dir] * k, y + j, Math.floor(p.z) + DZ[p.dir] * k, true);
+      give(S, 5);
     },
-    ultrakolec(S, p) { for (const o of nearest(S, p).slice(0, 2)) { say(S, 'spike', { from: p, to: o }); stun(S, o, 1.2, p); } p.blocks += 4; },
-    sauros(S, p) {
-      const y = Math.floor(p.y + 0.05); let dir = p.dir;
-      if (!S.world.inside(Math.floor(p.x) + DX[dir] * 4, y, Math.floor(p.z) + DZ[dir] * 4)) dir = p.x < S.world.w / 2 ? 1 : 3;
-      for (let k = 1; k <= 5; k++) { const x = Math.floor(p.x) + DX[dir] * k, z = Math.floor(p.z) + DZ[dir] * k; if (S.world.inside(x, y + k - 1, z) && !solid(S, x, y + k - 1, z) && !blocked(S, x, y + k - 1, z)) { set(S, x, y + k - 1, z, ID.stone); say(S, 'place', { x, y: y + k - 1, z, b: ID.stone }); } }
-    },
-    slon(S, p) { S.water = Math.max(0.4, S.water - 3); p.vy = 14; for (const o of rivals(S, p)) { const d = Math.hypot(o.x - p.x, o.z - p.z) || 1; if (d < 6 && Math.abs(o.y - p.y) < 3) { o.vx += ((o.x - p.x) / d) * 9; o.vz += ((o.z - p.z) / d) * 9; } } },
+    ultrakolec(S, p) { for (const o of playing(S)) if (o !== p) say(S, 'spike', { from: p, to: o }); give(S, 8); },
+    sauros(S, p) { const d = roomy(S, p, 4), y = Math.floor(p.y + 0.05); for (let k = 1; k <= 5; k++) lay(S, Math.floor(p.x) + DX[d] * k, y + k - 1, Math.floor(p.z) + DZ[d] * k, ID.stone); },
+    slon(S, p) { S.water = Math.max(0.4, S.water - 4); p.vy = 14; },
   };
-  const nearest = (S, p) => rivals(S, p).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
 
   function collect(S, p, it) {
-    if (it.kind === 'crate' && p.blocks >= MAX) return; // pełny plecak, skrzynka czeka na kogoś innego
+    if (it.kind === 'trophy' || (it.kind === 'crate' && p.blocks >= MAX)) return; // puchar czeka na całą ekipę, a skrzynka na kogoś z miejscem w plecaku
     S.items.splice(S.items.indexOf(it), 1);
     say(S, 'pick', { kind: it.kind, x: it.x, y: it.y, z: it.z, p });
-    if (it.kind === 'crate') p.blocks = Math.min(MAX, p.blocks + 5);
-    if (it.kind === 'heart') p.hearts = Math.min(5, p.hearts + 1);
+    if (it.kind in p.stats) p.stats[it.kind]++;
+    if (it.kind === 'crate') { const n = p.hero.id === 'ultrakolec' ? 10 : 5; give(S, 2); p.blocks = Math.min(MAX, p.blocks + n - 2); } // znalazca bierze więcej, reszta po trochu
+    if (it.kind === 'heart') S.hearts = Math.min(8, S.hearts + 1);
     if (it.kind === 'bolt') { say(S, 'power', { p, text: p.hero.special.name }); POWER[p.hero.id](S, p); p.blocks = Math.min(MAX, p.blocks); }
-    if (it.kind === 'trophy') finish(S, p);
   }
-  function finish(S, p) { if (S.over) return; S.over = true; S.winner = p; say(S, 'win', { p }); }
 
   // ------------------------------------------------------------ fizyka
 
@@ -249,8 +277,8 @@ globalThis.WY = globalThis.WY || {};
   // Klocek bezpośrednio pod nogami: ten, na którym bohater stoi środkiem, albo dowolny pod krawędzią.
   function under(S, p) {
     const y = Math.floor(p.y - 0.05), mid = S.world.get(Math.floor(p.x), y, Math.floor(p.z));
-    if (mid) return [mid, Math.floor(p.x), y, Math.floor(p.z)];
-    for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = Math.floor(p.x + a * 0.29), z = Math.floor(p.z + c * 0.29), b = S.world.get(x, y, z); if (b) return [b, x, y, z]; }
+    if (solid(S, Math.floor(p.x), y, Math.floor(p.z))) return [mid, Math.floor(p.x), y, Math.floor(p.z)];
+    for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = Math.floor(p.x + a * 0.29), z = Math.floor(p.z + c * 0.29), b = S.world.get(x, y, z); if (solid(S, x, y, z)) return [b, x, y, z]; }
     return [0, 0, 0, 0];
   }
 
@@ -262,13 +290,13 @@ globalThis.WY = globalThis.WY || {};
     if (free && inp.dir >= 0) { p.dir = inp.dir; if (inp.side) p.face = inp.side; }
 
     const feet = p.ground ? under(S, p)[0] : 0, ice = feet === ID.ice && p.hero.id !== 'slizgacz';
-    const speed = 4.5 * (p.hero.speed / 3.6) * (p.fast > 0 ? 1.6 : 1) * (p.slow > 0 ? 0.5 : 1) * (p.wet ? 0.65 : 1), grip = Math.min(1, dt * (ice ? 1.6 : p.ground ? 16 : 7));
+    const speed = 4.5 * (p.hero.speed / 3.6) * (p.fast > 0 ? 1.6 : 1) * (p.wet ? 0.65 : 1), grip = Math.min(1, dt * (ice ? 1.6 : p.ground ? 16 : 7));
     p.vx += (mx * speed - p.vx) * grip; p.vz += (mz * speed - p.vz) * grip;
 
     if (inp.jump) p.jumpBuf = 0.14;
     p.jumpBuf -= dt;
     if (free && p.jumpBuf > 0 && (p.ground || p.air < 0.1 || p.wet)) {
-      p.vy = p.hero.id === 'trampolina' ? 11.4 : 9.3; p.ground = false; p.air = 1; p.jumpBuf = 0; say(S, 'jump', { p });
+      p.vy = p.hero.id === 'trampolina' ? 11.4 : p.hero.id === 'skunksik' ? 9.9 : 9.3; p.ground = false; p.air = 1; p.jumpBuf = 0; say(S, 'jump', { p });
     }
 
     p.buildCd -= dt; p.digCd -= dt;
@@ -277,7 +305,7 @@ globalThis.WY = globalThis.WY || {};
       p.buildCd = inp.build ? 0.3 : 0.15;
       const t = WY.targets(S, p).build;
       if (t && S.mode === 'climb' && p.blocks <= 0) { if (inp.build) say(S, 'text', { p, text: 'Brak klocków, kop!' }); }
-      else if (t && placeAt(S, ...t, p.mat)) { if (S.mode === 'climb') p.blocks--; }
+      else if (t && placeAt(S, ...t, p.mat)) { p.stats.place++; if (S.mode === 'climb') p.blocks--; }
       else if (inp.build) say(S, 'nope', { p });
     }
     if ((inp.dig || (h.dig && p.digCd <= 0))) {
@@ -285,18 +313,21 @@ globalThis.WY = globalThis.WY || {};
       const t = WY.targets(S, p).dig;
       if (t) {
         const [x, y, z] = t, extra = S.mode === 'climb' ? (p.hero.id === 'zebacz' ? [x, y + 1, z] : p.hero.id === 'laser' ? [x + DX[p.dir], y, z + DZ[p.dir]] : null) : null;
-        for (const c of extra ? [t, extra] : [t]) if (digAt(S, ...c)) p.blocks = Math.min(MAX, p.blocks + 1);
+        for (const c of extra ? [t, extra] : [t]) if (digAt(S, ...c)) { p.stats.dig++; p.blocks = Math.min(MAX, p.blocks + 1); }
       } else if (inp.dig) say(S, 'nope', { p });
     }
   }
 
   function physics(S, p, dt) {
-    for (const k of ['stun', 'slow', 'fast', 'shield', 'swim', 'safe', 'flash', 'hot']) if (p[k] > 0) p[k] = Math.max(0, p[k] - dt);
-    p.wet = S.mode === 'build' && p.y < S.water - 0.25;
+    for (const k of ['stun', 'fast', 'shield', 'swim', 'safe', 'flash', 'hot']) if (p[k] > 0) p[k] = Math.max(0, p[k] - dt);
+    // Powierzchnia wody, w której stoi bohater: morze albo basen zbudowany z klocków.
+    let sea = S.mode === 'build' ? S.water : -99; const px = Math.floor(p.x), pz = Math.floor(p.z); let py = Math.floor(p.y + 0.3);
+    if (S.world.get(px, py, pz) === ID.water) { while (S.world.get(px, py + 1, pz) === ID.water) py++; sea = Math.max(sea, py + 0.9); }
+    p.wet = p.y < sea - 0.25;
     control(S, p, dt);
 
     p.vy -= GRAVITY * dt;
-    if (p.wet) { p.vy += (GRAVITY + 16) * Math.min(1, (S.water - p.y) * 1.4) * dt; p.vy *= 1 - 3 * dt; }
+    if (p.wet) { p.vy += (GRAVITY + 16) * Math.min(1, (sea - p.y) * 1.4) * dt; p.vy *= 1 - 3 * dt; }
     if (p.hero.id === 'sauros' && (p.input.hold || {}).jump && p.vy < -2.2) p.vy = -2.2;
     p.vy = Math.max(-24, p.vy);
 
@@ -314,7 +345,7 @@ globalThis.WY = globalThis.WY || {};
     if (!hits(S, p.x, y1, p.z)) { p.y = y1; p.ground = false; p.air += dt; }
     else if (p.vy <= 0) {
       const speed = -p.vy; p.y = Math.floor(y1) + 1; if (hits(S, p.x, p.y, p.z)) p.y = Math.ceil(wasY - 1e-6);
-      if (!p.ground && speed > 6) say(S, 'land', { p, speed });
+      if (!p.ground) { p.tune = -1; if (speed > 6) say(S, 'land', { p, speed }); }
       p.vy = 0; p.ground = true; p.air = 0;
       step(S, p);
     } else {
@@ -335,35 +366,36 @@ globalThis.WY = globalThis.WY || {};
   function step(S, p) {
     const [b, x, y, z] = under(S, p);
     if (b === ID.spring) { p.vy = 16.5; p.ground = false; p.air = 1; say(S, 'spring', { x, y, z }); }
-    if (b === ID.ember && p.hot <= 0) { p.vy = 8.5; p.hot = 0.5; p.ground = false; p.air = 1; say(S, 'sizzle', { p }); }
+    if (b === ID.ember && p.hot <= 0 && !p.npc) { p.vy = 8.5; p.hot = 0.5; p.ground = false; p.air = 1; say(S, 'sizzle', { p }); }
+    const at = b === ID.note ? x + y * 99 + z * 9999 : -1; // każdy klocek w rzędzie gra kolejny dźwięk
+    if (at >= 0 && at !== p.tune && !p.npc) say(S, 'note', { x, y, z, el: 1 + Math.min((x + y + z) % 28, 28 - ((x + y + z) % 28)) }); // w górę skali i z powrotem
+    p.tune = at;
     if (b === ID.cloud && S.mode === 'climb') { const i = S.world.i(x, y, z); if (!S.crumbs.has(i)) S.crumbs.set(i, 1.6); }
   }
 
-  function meet(S) {
-    const all = playing(S);
+  function meet(S) { // zwierzaki nie przepychają graczy, ale można po nich skakać
+    const all = playing(S).concat(S.guests.filter((g) => g.state === 'play'));
     for (const a of all) for (const b of all) {
-      if (a === b) continue;
+      if (a === b || (a.npc && !b.npc)) continue;
       const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), dy = a.y - b.y;
       if (d > 0.68 || Math.abs(dy) > 0.95) continue;
-      if (S.mode === 'climb' && a.vy < -3 && dy > 0.45) { // skok na głowę
-        a.vy = 9; say(S, 'stomp', { a, b });
-        if (b.hero.id === 'ultrakolec') stun(S, a, 0.8, b); else if (b.hero.id !== 'potykacz') stun(S, b, 0.8, a);
-      } else if (dy > -0.45 && dy < 0.45) { const k = ((0.68 - d) * 0.5) / (d || 1), x = clampX(S, b.x + (d ? dx : 0.1) * k), z = clampZ(S, b.z + dz * k); if (!hits(S, x, b.y, b.z)) b.x = x; if (!hits(S, b.x, b.y, z)) b.z = z; }
+      if (a.vy < -3 && dy > 0.45) { a.vy = b.hero.id === 'potykacz' ? 15 : 12; a.air = 1; a.stats.hop++; say(S, 'hop', { a, b }); } // kolega zamiast trampoliny
+      else if (dy > -0.45 && dy < 0.45) { const k = ((0.68 - d) * 0.5) / (d || 1), x = clampX(S, b.x + (d ? dx : 0.1) * k), z = clampZ(S, b.z + dz * k); if (!hits(S, x, b.y, b.z)) b.x = x; if (!hits(S, b.x, b.y, z)) b.z = z; }
     }
   }
 
   // ------------------------------------------------------------ świat
 
   function hazards(S, dt) {
-    // Woda przyspiesza z czasem i dogania, gdy wszyscy są daleko.
-    const k = S.level === 'calm' ? 0.72 : 1.15, low = Math.min(...alive(S).map((p) => (p.state === 'bubble' ? p.bubble.to[1] : p.y)), 999);
-    const rate = S.time < 8 ? 0 : k * Math.min(0.55, 0.17 + S.time * 0.0016) * (low - S.water > 11 ? 2.2 : 1);
+    // Woda przyspiesza z czasem i dogania, gdy wszyscy są daleko. Zatrzymuje się, gdy ktoś stanie na szczycie.
+    const k = { none: 0, calm: 0.72, fierce: 1.15 }[S.level], low = Math.min(...S.players.map((p) => (p.state === 'bubble' ? p.bubble.to[1] : p.y)), 999);
+    const rate = S.time < 8 || S.waiting ? 0 : k * Math.min(0.55, 0.17 + S.time * 0.0016) * (low - S.water > 11 ? 2.2 : 1);
     S.water = Math.min(WY.SUMMIT - 2.5, S.water + rate * dt);
 
     S.strikeTimer -= dt;
     const all = playing(S);
     if (S.strikeTimer <= 0 && all.length) {
-      S.strikeTimer = (S.level === 'calm' ? 7 : 4.5) + S.rng() * 3;
+      S.strikeTimer = (S.level === 'fierce' ? 4.5 : 7) + S.rng() * 3;
       const p = all[Math.floor(S.rng() * all.length)], x = Math.min(S.world.w - 1, Math.max(0, Math.floor(p.x + (S.rng() - 0.5) * 5))), z = Math.min(S.world.d - 1, Math.max(0, Math.floor(p.z + (S.rng() - 0.5) * 3)));
       const y = S.world.top(x, z, Math.floor(p.y) + 5);
       if (y > S.water) { S.strikes.push({ x, y, z, t: 1.5 }); say(S, 'warn', { x, y, z }); }
@@ -372,7 +404,7 @@ globalThis.WY = globalThis.WY || {};
       if ((s.t -= dt) > 0) continue;
       S.strikes.splice(S.strikes.indexOf(s), 1); say(S, 'bolt', { x: s.x + 0.5, y: s.y, z: s.z + 0.5, hit: true });
       for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) if (Math.abs(a) + Math.abs(c) < 2 && s.y < WY.SUMMIT) {
-        if (S.world.get(s.x + a, s.y - 1, s.z + c) === ID.boom) light(S, s.x + a, s.y - 1, s.z + c, 0.2); else if (digAt(S, s.x + a, s.y - 1, s.z + c)) { /* klocek zniknął */ }
+        if (S.world.get(s.x + a, s.y - 1, s.z + c) === ID.boom) light(S, s.x + a, s.y - 1, s.z + c, 0.2); else digAt(S, s.x + a, s.y - 1, s.z + c);
       }
       for (const p of playing(S)) if (p.hero.id !== 'grzmot' && Math.hypot(p.x - s.x - 0.5, p.z - s.z - 0.5) < 1.7 && Math.abs(p.y - s.y) < 2) { p.vy = 7; stun(S, p, 0.9); }
     }
@@ -400,7 +432,8 @@ globalThis.WY = globalThis.WY || {};
 
   WY.updateSim = function (S, dt) {
     if (S.running) S.time += dt;
-    for (const p of S.players.slice()) {
+    for (const g of S.guests) stroll(S, g, dt);
+    for (const p of S.players.concat(S.guests)) {
       if (p.state === 'play') physics(S, p, dt);
       if (p.state === 'bubble') {
         const b = p.bubble; b.t += dt; const k = Math.min(1, b.t / b.d), e = k * k * (3 - 2 * k);
@@ -417,21 +450,27 @@ globalThis.WY = globalThis.WY || {};
       if (t - dt > 0) { S.fuses.set(i, t - dt); continue; }
       S.fuses.delete(i);
       const w = S.world, x = i % w.w, z = Math.floor(i / w.w) % w.d, y = Math.floor(i / (w.w * w.d));
-      if (w.get(x, y, z) === ID.boom) explode(S, x, y, z);
+      const b = w.get(x, y, z); if (b === ID.boom) explode(S, x, y, z); if (b === ID.rocket) launch(S, x, y, z);
     }
     for (const [i, t] of [...S.crumbs]) {
       if (t - dt > 0) { S.crumbs.set(i, t - dt); continue; }
       S.crumbs.delete(i); const w = S.world, x = i % w.w, z = Math.floor(i / w.w) % w.d, y = Math.floor(i / (w.w * w.d));
       if (w.data[i] === ID.cloud) { set(S, x, y, z, 0); say(S, 'puff', { x, y, z }); }
     }
-    for (const c of S.clouds.slice()) { c.t -= dt; if (c.t <= 0) S.clouds.splice(S.clouds.indexOf(c), 1); else for (const o of rivals(S, c.owner)) if (o.hero.id !== 'skunksik' && Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z) < 2.4) o.slow = 0.6; }
+    for (const c of S.clouds.slice()) if ((c.t -= dt) <= 0) S.clouds.splice(S.clouds.indexOf(c), 1);
 
     for (const p of playing(S)) for (const it of S.items.slice()) if (Math.hypot(p.x - it.x, p.z - it.z) < 0.85 && Math.abs(p.y + 0.3 - it.y) < 1) collect(S, p, it);
 
+    if (S.zoo) WY.zooTick(S, dt);
     if (S.mode !== 'climb' || !S.running || S.over) return;
     hazards(S, dt);
-    const left = alive(S);
-    if (!left.length) { S.over = true; say(S, 'lost', {}); }
-    else if (left.length === 1 && S.players.length > 1) finish(S, left[0]);
+    if (S.over) return;
+    // Wygrywa cała ekipa: każdy musi choć raz stanąć na złotej platformie. Kto tam był, ma już zaliczone.
+    for (const p of playing(S)) {
+      if (p.up || !p.ground || p.y < WY.SUMMIT - 0.05) continue;
+      p.up = true; say(S, 'arrived', { p });
+      if (S.players.every((o) => o.up)) { S.over = S.won = true; say(S, 'win', { all: S.players }); return; }
+      if (!S.waiting) { S.waiting = true; say(S, 'text', { p, text: 'Woda stoi, czekamy na resztę!' }); }
+    }
   };
 })();

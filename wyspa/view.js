@@ -44,9 +44,19 @@ globalThis.WY = globalThis.WY || {};
       const b = w.data[w.i(x, y, z)];
       if (!b || (island && b === ID.base)) continue; // dno wyspy i tak przykrywa woda
       const B = WY.BLOCKS[b], [P, N, U, C, G, I] = out[B.clear ? 'clear' : B.glow ? 'glow' : 'solid'];
+      if (B.plant) { // dwa skrzyżowane obrazki, widoczne z obu stron
+        const tile = b * 2, tx = tile % 8, ty = Math.floor(tile / 8), lit = light[w.i(x, y, z)] / 7;
+        for (const [[x0, z0], [x1, z1]] of [[[0.08, 0.2], [0.92, 0.8]], [[0.92, 0.2], [0.08, 0.8]]]) {
+          const at = P.length / 3;
+          [[x0, 0, z0], [x1, 0, z1], [x1, 0.95, z1], [x0, 0.95, z0]].forEach((p, v) => { P.push(x + p[0], y + p[1], z + p[2]); N.push(0, 1, 0); C.push(1, 1, 1); G.push(lit); U.push((tx + pad + UV[v][0] * (1 - 2 * pad)) / 8, 1 - (ty + 1 - pad - UV[v][1] * (1 - 2 * pad)) / 8); });
+          I.push(at, at + 1, at + 2, at, at + 2, at + 3, at + 2, at + 1, at, at + 3, at + 2, at);
+        }
+        continue;
+      }
+      const low = B.id === 'water' && w.get(x, y + 1, z) !== b ? 0.12 : 0; // tafla basenu jest trochę niżej niż brzeg
       for (let f = 0; f < 6; f++) {
-        const { n, c, k } = FACES[f], near = w.get(x + n[0], y + n[1], z + n[2]);
-        if (B.clear ? near : !clear(near)) continue;
+        const { n, c, k } = FACES[f], id = w.get(x + n[0], y + n[1], z + n[2]), near = id && WY.BLOCKS[id].plant ? 0 : id;
+        if (B.clear ? near && !(low && f === 0) : !clear(near)) continue;
         if (f === 5 && y === 0) continue;
         const tile = b * 2 + (f === 0 || f === 5 ? 0 : 1), tx = tile % 8, ty = Math.floor(tile / 8), at = P.length / 3, ao = [];
         const lit = w.inside(x + n[0], y + n[1], z + n[2]) ? light[w.i(x + n[0], y + n[1], z + n[2])] / 7 : 0;
@@ -56,7 +66,7 @@ globalThis.WY = globalThis.WY || {};
           s1[u1] += d[u1]; s2[u2] += d[u2]; s3[u1] += d[u1]; s3[u2] += d[u2];
           const a = occ(x + s1[0], y + s1[1], z + s1[2]), e = occ(x + s2[0], y + s2[1], z + s2[2]), g = occ(x + s3[0], y + s3[1], z + s3[2]);
           const o = a && e ? 0 : 3 - a - e - g, m = B.clear || B.glow ? 1 : AO[o] * k;
-          ao.push(o); P.push(x + p[0], y + p[1], z + p[2]); N.push(...n); C.push(m, m, m); G.push(lit);
+          ao.push(o); P.push(x + p[0], y + p[1] - p[1] * low, z + p[2]); N.push(...n); C.push(m, m, m); G.push(lit);
           U.push((tx + pad + UV[v][0] * (1 - 2 * pad)) / 8, 1 - (ty + 1 - pad - UV[v][1] * (1 - 2 * pad)) / 8);
         }
         if (ao[0] + ao[2] > ao[1] + ao[3]) I.push(at, at + 1, at + 2, at, at + 2, at + 3); else I.push(at + 1, at + 2, at + 3, at + 1, at + 3, at);
@@ -82,6 +92,8 @@ globalThis.WY = globalThis.WY || {};
     bolt: (c) => { c.fillStyle = '#1b1433'; c.beginPath(); c.arc(64, 64, 54, 0, 7); c.fill(); c.fillStyle = '#453889'; c.beginPath(); c.arc(64, 64, 46, 0, 7); c.fill(); path(c, [[74, 24], [36, 70], [60, 70], [50, 106], [92, 56], [67, 56]], '#FFD23E'); },
     heart: (c) => { for (const [s, f] of [[1, '#1b1433'], [0.82, '#E0293F']]) { c.save(); c.translate(64, 66); c.scale(s, s); c.fillStyle = f; c.beginPath(); c.moveTo(0, 52); c.bezierCurveTo(-72, 4, -52, -50, -20, -46); c.bezierCurveTo(-6, -44, 0, -34, 0, -28); c.bezierCurveTo(0, -34, 6, -44, 20, -46); c.bezierCurveTo(52, -50, 72, 4, 0, 52); c.fill(); c.restore(); } },
     trophy: (c) => { c.lineWidth = 9; c.strokeStyle = '#E39A00'; c.beginPath(); c.arc(36, 46, 17, 0, 7); c.stroke(); c.beginPath(); c.arc(92, 46, 17, 0, 7); c.stroke(); path(c, [[32, 20], [96, 20], [88, 66], [72, 78], [72, 94], [90, 100], [90, 112], [38, 112], [38, 100], [56, 94], [56, 78], [40, 66]], '#FFD23E'); starPath(c, 64, 46, 17, 7, '#FFF4E2'); },
+    ask: (c) => { c.fillStyle = '#1b1433'; c.beginPath(); c.roundRect(14, 8, 100, 88, 30); c.fill(); path(c, [[44, 90], [84, 90], [64, 122]], '#1b1433'); c.fillStyle = '#FFF4E2'; c.beginPath(); c.roundRect(22, 16, 84, 72, 24); c.fill(); path(c, [[52, 84], [76, 84], [64, 106]], '#FFF4E2'); c.fillStyle = '#F0384F'; c.beginPath(); c.roundRect(56, 24, 16, 36, 8); c.fill(); c.beginPath(); c.arc(64, 73, 9, 0, 7); c.fill(); },
+    note: (c) => { for (const [o, f] of [[10, '#1b1433'], [0, '#FFF4E2']]) { c.strokeStyle = c.fillStyle = f; c.lineJoin = c.lineCap = 'round'; c.lineWidth = 9 + o; c.beginPath(); c.moveTo(54, 92); c.lineTo(54, 30); c.lineTo(94, 22); c.lineTo(94, 82); c.stroke(); for (const [x, y] of [[41, 94], [81, 84]]) { c.beginPath(); c.ellipse(x, y, 16 + o / 2, 12 + o / 2, -0.3, 0, 7); c.fill(); } } },
     warn: (c) => { c.strokeStyle = '#FFD23E'; c.lineWidth = 12; c.beginPath(); c.arc(64, 64, 52, 0, 7); c.stroke(); path(c, [[74, 26], [40, 70], [60, 70], [52, 104], [90, 56], [68, 56]], '#FFD23E'); },
     stars: (c) => { starPath(c, 24, 70, 17, 7, '#FFD23E'); starPath(c, 64, 48, 21, 9, '#FFD23E'); starPath(c, 104, 70, 17, 7, '#FFD23E'); },
     bubble: (c) => { const g = c.createRadialGradient(64, 64, 30, 64, 64, 60); g.addColorStop(0, 'rgba(210,240,255,.12)'); g.addColorStop(0.85, 'rgba(190,232,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,.95)'); c.fillStyle = g; c.beginPath(); c.arc(64, 64, 60, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(42, 36, 13, 8, -0.7, 0, 7); c.fill(); },
@@ -145,12 +157,12 @@ globalThis.WY = globalThis.WY || {};
 
     const people = new Map(); // gracz -> zestaw obiektów
     function person(p) {
-      const g = new T.Group(), h = heroTex[p.hero.id] || { t: null, k: 1 }, color = new T.Color(COLORS[p.slot]);
+      const g = new T.Group(), h = heroTex[p.hero.id] || { t: null, k: 1 }, color = new T.Color(p.npc ? p.hero.color : COLORS[p.slot]);
       const body = new T.Mesh(plane, spriteMat(h.t, { by: 0.9 })); body.renderOrder = 6;
       // Ta sama postać w kolorze gracza, widoczna tylko tam, gdzie coś ją zasłania.
       const ghost = new T.Mesh(plane, nearer(new T.MeshBasicMaterial({ map: h.t, transparent: true, alphaTest: 0.3, depthWrite: false, depthFunc: T.GreaterDepth, opacity: 0.55, side: T.DoubleSide }), 0.9)); ghost.renderOrder = 5;
       const was = ghost.material.onBeforeCompile; ghost.material.onBeforeCompile = (s) => { was(s); s.uniforms.uC = { value: color }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uC;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = uC;'); }; ghost.material.customProgramCacheKey = () => 'ghost';
-      const pin = new T.Mesh(plane, spriteMat(pinTex[p.slot], { depthTest: false })); pin.renderOrder = 9; pin.scale.set(0.5, 0.62, 1);
+      const pin = new T.Mesh(plane, spriteMat(p.npc ? art.ask : pinTex[p.slot], { depthTest: false })); pin.renderOrder = 9; if (p.npc) pin.scale.set(0.95, 0.95, 1); else pin.scale.set(0.5, 0.62, 1);
       const bubble = new T.Mesh(plane, spriteMat(art.bubble, { by: 1.2 })); bubble.renderOrder = 8; bubble.scale.set(2, 2, 1);
       const stars = new T.Mesh(plane, spriteMat(art.stars, { by: 1.3 })); stars.renderOrder = 8; stars.scale.set(1, 1, 1);
       const shade = ground(art.shade), ring = new T.LineLoop(new T.BufferGeometry().setFromPoints(Array.from({ length: 28 }, (_, i) => new T.Vector3(Math.cos(i / 28 * 6.283) * 0.46, 0, Math.sin(i / 28 * 6.283) * 0.46))), new T.LineBasicMaterial({ color }));
@@ -168,16 +180,16 @@ globalThis.WY = globalThis.WY || {};
     const things = new Map();
     function thing(it) { const big = it.kind === 'trophy', m = new T.Mesh(plane, spriteMat(art[it.kind], { by: 0.6 })); m.renderOrder = 6; m.scale.setScalar(big ? 1.9 : 0.85); const s = ground(art.shade); s.scale.setScalar(0.9); scene.add(m, s); const o = { m, s, big }; things.set(it, o); return o; }
 
-    // Okruchy: małe sześciany w kolorze klocka
-    const MAX = 500, bits = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial(), MAX), bit = [], M = new T.Matrix4(), Q = new T.Quaternion(), EU = new T.Euler(), V = new T.Vector3(), SC = new T.Vector3(), COL = new T.Color();
-    bits.instanceMatrix.setUsage(T.DynamicDrawUsage); bits.frustumCulled = false; bits.count = 0; bits.setColorAt(0, COL); scene.add(bits);
-    function burst(x, y, z, color, n, { v = 3.5, up = 3, size = 0.16, life = 0.7, spread = 0.4, g = 16 } = {}) {
-      for (let i = 0; i < n && bit.length < MAX; i++) { const a = Math.random() * 6.283, r = Math.random(); bit.push({ x: x + (Math.random() - 0.5) * spread * 2, y: y + (Math.random() - 0.5) * spread * 2, z: z + (Math.random() - 0.5) * spread * 2, vx: Math.cos(a) * r * v, vy: up * (0.4 + Math.random()), vz: Math.sin(a) * r * v, s: size * (0.6 + Math.random() * 0.8), t: 0, d: life * (0.6 + Math.random() * 0.6), c: Array.isArray(color) ? color[i % color.length] : color, g }); }
+    // Okruchy: małe sześciany w kolorze klocka. Iskry fajerwerków (lit) świecą także nocą.
+    const MAX = 900, bits = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial(), MAX), sparks = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial(), MAX), bit = [], M = new T.Matrix4(), Q = new T.Quaternion(), EU = new T.Euler(), V = new T.Vector3(), SC = new T.Vector3(), COL = new T.Color();
+    for (const m of [bits, sparks]) { m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.setColorAt(0, COL); scene.add(m); } sparks.renderOrder = 7;
+    function burst(x, y, z, color, n, { v = 3.5, up = 3, size = 0.16, life = 0.7, spread = 0.4, g = 16, lit = false } = {}) {
+      for (let i = 0; i < n && bit.length < MAX; i++) { const a = Math.random() * 6.283, r = Math.random(); bit.push({ x: x + (Math.random() - 0.5) * spread * 2, y: y + (Math.random() - 0.5) * spread * 2, z: z + (Math.random() - 0.5) * spread * 2, vx: Math.cos(a) * r * v, vy: up * (0.4 + Math.random()), vz: Math.sin(a) * r * v, s: size * (0.6 + Math.random() * 0.8), t: 0, d: life * (0.6 + Math.random() * 0.6), c: Array.isArray(color) ? color[i % color.length] : color, g, lit }); }
     }
 
     // Błyski: pioruny, promienie i kule wybuchów, które szybko znikają
     const fx = [];
-    const addFx = (m, d, step) => { scene.add(m); fx.push({ m, t: 0, d, step }); };
+    const addFx = (m, d, step, end) => { scene.add(m); fx.push({ m, t: 0, d, step, end }); };
     const glowMat = (color, opacity = 1) => new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: T.DoubleSide });
     function bolt(x, y, z) {
       const pts = [], n = 9; for (let i = 0; i <= n; i++) pts.push([x + (i && i < n ? (Math.random() - 0.5) * 1.3 : i ? 1 : 0), y + (i / n) * 13]);
@@ -185,7 +197,15 @@ globalThis.WY = globalThis.WY || {};
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); const m = new T.Mesh(g, glowMat('#FFE45C')); m.renderOrder = 9;
       addFx(m, 0.35, (o, k) => { o.material.opacity = k < 0.2 || (k > 0.35 && k < 0.6) ? 1 : 0.35 * (1 - k); });
     }
-    const ballGeo = new T.SphereGeometry(1, 20, 14);
+    const ballGeo = new T.SphereGeometry(1, 20, 14), PARTY = [['#FFD23E', '#FFF4E2'], ['#F0384F', '#FF9AB0'], ['#35C26B', '#D8FF9A'], ['#2F8BF0', '#BFEAFF'], ['#E055C8', '#FFD23E']];
+    // Fajerwerk: świecąca kulka leci w górę i rozkwita kulą albo pierścieniem iskier.
+    function firework(x, y, z, n = Math.floor(Math.random() * 5), up = 4.6) {
+      const m = new T.Mesh(ballGeo, glowMat('#FFF4E2')); m.scale.setScalar(0.13); m.renderOrder = 8; m.position.set(x, y, z);
+      addFx(m, 0.85, (o, k) => { o.position.set(x + Math.sin(k * 20) * 0.08, y + up * (1 - (1 - k) ** 2), z); burst(o.position.x, o.position.y, o.position.z, '#FFB300', 1, { v: 0.6, up: -0.5, size: 0.1, life: 0.4, spread: 0.05, g: 2, lit: true }); }, () => {
+        const c = PARTY[n], ring = n % 2; puffBall(x, y + up, z, '#FFF4E2', 0.6, 0.18);
+        for (let i = 0; i < 70 && bit.length < MAX; i++) { const a = i * 2.39996, h = ring ? (i % 7) * 0.05 - 0.15 : 1 - (2 * (i + 0.5)) / 70, r = Math.sqrt(Math.max(0, 1 - h * h)), v = 5.2 + (i % 3) * 0.5; bit.push({ x, y: y + up, z, vx: Math.cos(a) * r * v, vy: h * v + 1, vz: Math.sin(a) * r * v, s: 0.12, t: 0, d: 1 + Math.random() * 0.5, c: c[i % 2], g: 3.4, drag: 1.7, lit: true }); }
+      });
+    }
     const puffBall = (x, y, z, color, R, d = 0.35) => { const m = new T.Mesh(ballGeo, glowMat(color, 0.9)); m.position.set(x, y, z); m.renderOrder = 8; addFx(m, d, (o, k) => { o.scale.setScalar(R * (0.35 + 0.65 * (1 - (1 - k) ** 3))); o.material.opacity = 0.85 * (1 - k); }); };
 
     const shadeOf = (i) => { const b = WY.BLOCKS[i]; return [b.color, b.side || b.color, '#' + new T.Color(b.color).multiplyScalar(0.7).getHexString()]; };
@@ -199,15 +219,20 @@ globalThis.WY = globalThis.WY || {};
       sizzle: (e) => burst(e.p.x, e.p.y, e.p.z, ['#FF7A1E', '#FFD23E'], 10, { v: 3, up: 4, size: 0.12 }),
       puff: (e) => burst(e.x + 0.5, e.y + 0.5, e.z + 0.5, '#fff', 12, { v: 2, up: 1, size: 0.24, life: 0.6, g: 2 }),
       pick: (e) => burst(e.x, e.y + 0.4, e.z, ['#FFD23E', '#FFF4E2'], 14, { v: 4, up: 4, size: 0.12 }),
-      stomp: (e) => burst(e.b.x, e.b.y + 0.9, e.b.z, '#FFF4E2', 10, { v: 4, up: 2, size: 0.12 }),
+      hop: (e) => { burst(e.b.x, e.b.y + 0.9, e.b.z, '#FFF4E2', 10, { v: 4, up: 2, size: 0.12 }); const o = people.get(e.b); if (o) o.sy = 0.6; },
+      rocket: (e) => firework(e.x, e.y, e.z, e.n),
+      note: (e) => { const m = new T.Mesh(plane, spriteMat(art.note, { by: 1 })), x = e.x + 0.5, y = e.y + 1.1, z = e.z + 0.5, s = (Math.random() - 0.5) * 0.8; m.renderOrder = 8; addFx(m, 0.9, (o, k) => { o.position.set(x + s * k, y + k * 1.9, z); o.rotation.y = yaw; o.scale.setScalar(0.45 + 0.3 * Math.min(1, k * 4)); o.material.opacity = Math.min(1, (1 - k) * 2.5); }); },
+      arrived: (e) => burst(e.p.x, e.p.y + 0.8, e.p.z, ['#FFD23E', '#FFF4E2', COLORS[e.p.slot]], 30, { v: 6, up: 7, size: 0.15, life: 1.1, g: 10 }),
+      moved: (e) => { const [x, z, y = 5] = e.at; for (let i = 0; i < (e.all ? 14 : 3); i++) later(0.3 + i * 0.45, () => firework(x + (Math.random() - 0.5) * (e.all ? 14 : 5), y + 1, z + (Math.random() - 0.5) * 4, i % 5, 3.4 + Math.random() * 1.6)); },
       pop: (e) => burst(e.p.x, e.p.y + 0.6, e.p.z, ['#BFEAFF', '#fff'], 16, { v: 4, up: 2, size: 0.1, life: 0.5 }),
       land: (e) => { const o = people.get(e.p); if (o) o.sy = 0.72; burst(e.p.x, e.p.y + 0.05, e.p.z, '#FFF4E2', 5, { v: 2.5, up: 1, size: 0.1, life: 0.35 }); },
       jump: (e) => { const o = people.get(e.p); if (o) o.sy = 1.25; },
       beam: (e) => { const m = new T.Mesh(new T.BoxGeometry(e.dir % 2 ? 20 : 0.5, 0.5, e.dir % 2 ? 0.5 : 20), glowMat('#FF5A6E', 0.95)); m.position.set(e.x + WY.DX[e.dir] * 10, e.y + 0.3, e.z + WY.DZ[e.dir] * 10); m.renderOrder = 8; addFx(m, 0.35, (o, k) => { o.scale.y = 1 - k; o.material.opacity = 1 - k; }); },
       spike: (e) => { const m = new T.Mesh(new T.ConeGeometry(0.2, 0.9, 8), new T.MeshBasicMaterial({ color: '#35C26B' })); const a = [e.from.x, e.from.y + 0.6, e.from.z], b = e.to; addFx(m, 0.35, (o, k) => { o.position.set(lerp(a[0], b.x, k), lerp(a[1], b.y + 0.5, k) + Math.sin(k * 3.14), lerp(a[2], b.z, k)); o.lookAt(b.x, b.y + 0.5, b.z); o.rotateX(Math.PI / 2); }); },
-      win: (e) => { if (e.p) for (let i = 0; i < 4; i++) burst(e.p.x, e.p.y + 1.2, e.p.z, ['#FFD23E', '#F0384F', '#2F8BF0', '#35C26B', '#fff'], 40, { v: 9, up: 10, size: 0.18, life: 2, g: 9 }); },
+      win: (e) => e.all.forEach((p, i) => { burst(p.x, p.y + 1.2, p.z, ['#FFD23E', '#F0384F', '#2F8BF0', '#35C26B', '#fff'], 40, { v: 7, up: 9, size: 0.18, life: 2, g: 9 }); later(i * 0.3, () => firework(p.x, p.y + 1, p.z, i, 5)); }),
     };
 
+    const wait = [], later = (t, run) => wait.push({ t, run });
     const strikes = new Map(), smokes = new Map(), fuses = new Map();
     const syncMap = (map, live, make, step) => { for (const [k, m] of map) if (!live.has(k)) { scene.remove(m); map.delete(k); } for (const k of live) { let m = map.get(k); if (!m) { m = make(k); scene.add(m); map.set(k, m); } step(m, k); } };
 
@@ -220,14 +245,14 @@ globalThis.WY = globalThis.WY || {};
     view.resize = (r) => { ratio = r; gl.setPixelRatio(r * [0.6, 0.8, 1][quality]); gl.setSize(1600, 900, false); };
     view.reset = (S) => {
       for (const p of [...people.keys()]) dropPerson(p);
-      for (const [, o] of things) scene.remove(o.m, o.s); things.clear(); bit.length = 0; for (const f of fx) scene.remove(f.m); fx.length = 0;
+      for (const [, o] of things) scene.remove(o.m, o.s); things.clear(); bit.length = 0; for (const f of fx) scene.remove(f.m); fx.length = wait.length = 0;
       const c = S.mode === 'climb'; look.set(S.world.w / 2, c ? 4.6 : 3, S.world.d / 2 + (c ? 0 : 1)); dist = c ? 27 : 44; yaw = (view.quarter * Math.PI) / 2; S.dirty = true;
     };
     // Gdzie na ekranie (w układzie 1600 × 900) jest punkt świata.
     view.project = (x, y, z) => { V.set(x, y, z).project(cam); return [(V.x + 1) * 800, (1 - V.y) * 450]; };
 
     function camera(S, dt) {
-      const k = Math.min(1, dt * 3.2), climb = S.mode === 'climb', list = S.demo ? [] : S.players.filter((p) => p.state !== 'out');
+      const k = Math.min(1, dt * 3.2), climb = S.mode === 'climb', list = S.demo ? [] : S.players;
       let pitch = 0.3, want = 27.5, tx = S.world.w / 2, ty = S.camY + 1.5, tz = S.world.d / 2;
       if (!climb) {
         pitch = 0.66; tx = S.world.w / 2; ty = S.demo ? 1.5 : 3; tz = S.world.d / 2 + 0.5; want = S.demo ? 40 : 43;
@@ -261,10 +286,10 @@ globalThis.WY = globalThis.WY || {};
     const groundBelow = (S, x, y, z) => { const t = S.world.top(Math.floor(x), Math.floor(z), Math.floor(y + 0.05)); return t < S.water ? -99 : t; };
 
     function drawPeople(S, dt) {
-      for (const p of [...people.keys()]) if (!S.players.includes(p)) dropPerson(p);
-      for (const p of S.players) {
+      const all = S.players.concat(S.guests), ask = S.zoo && !S.demo && S.zoo.ask;
+      for (const p of [...people.keys()]) if (!all.includes(p)) dropPerson(p);
+      for (const p of all) {
         let o = people.get(p); if (o && o.hero !== p.hero.id) { dropPerson(p); o = null; } if (!o) o = person(p);
-        const vis = p.state !== 'out'; o.all.forEach((m) => { m.visible = vis; }); if (!vis) continue;
         const h = p.hero, pick = p.state === 'pick', bub = p.state === 'bubble' || pick, W = Math.max(1.3, Math.min(2.25, 1.28 / Math.sqrt(o.k)));
         const lift = pick ? 1.1 + Math.sin(time * 2.4 + p.slot) * 0.12 : 0, run = p.ground ? Math.min(1, p.go / 3) : 0;
         o.phase += dt * (5 + p.go * 2.6); o.sy = lerp(o.sy, 1, Math.min(1, dt * 11)); o.face = lerp(o.face, p.face, Math.min(1, dt * 16)); o.roll = lerp(o.roll, p.stun > 0 ? 1.45 : 0, Math.min(1, dt * 14));
@@ -273,11 +298,12 @@ globalThis.WY = globalThis.WY || {};
         const sx = W / Math.sqrt(Math.max(0.5, sy)) * (Math.abs(o.face) < 0.15 ? 0.15 * Math.sign(o.face || 1) : o.face);
         for (const m of [o.body, o.ghost]) { m.scale.set(sx, W * o.k * sy * 1.04, 1); m.position.y = hop + (o.roll > 0.1 ? 0.25 * o.roll : 0); m.rotation.z = sway - o.roll * p.face; }
         o.body.material.opacity = p.safe > 0 && !pick ? 0.55 + 0.45 * Math.sin(time * 22) ** 2 : 1; o.body.material.color.set(p.flash > 0 ? 0xff8080 : p.shield > 0 ? 0xffe9a0 : 0xffffff);
-        const tall = W * o.k; o.pin.position.y = tall + 0.22 + lift * 0.1; o.pin.visible = !pick && !S.demo; o.bubble.visible = bub || p.shield > 0; o.bubble.position.y = tall / 2 - 1.05; o.stars.visible = p.stun > 0; o.stars.position.set(0, 0.75, 0); o.stars.rotation.z = Math.sin(time * 9) * 0.15;
+        const tall = W * o.k; o.pin.position.y = tall + 0.22 + lift * 0.1; o.pin.visible = p.npc ? ask === p.hero.id : !pick && !S.demo; if (p.npc) o.pin.position.y += Math.abs(Math.sin(time * 3)) * 0.15; o.bubble.visible = bub || p.shield > 0; o.bubble.position.y = tall / 2 - 1.05; o.stars.visible = p.stun > 0; o.stars.position.set(0, 0.75, 0); o.stars.rotation.z = Math.sin(time * 9) * 0.15;
         if (p.fast > 0 && run > 0.3 && Math.random() < 0.5) burst(p.x, p.y + 0.3, p.z, h.color, 1, { v: 1, up: 1, size: 0.12, life: 0.4 });
-        const gy = groundBelow(S, p.x, p.y, p.z), up = p.y + lift - gy; o.shade.visible = gy > -50; o.ring.visible = o.shade.visible && !pick && !S.demo; o.shade.position.set(p.x, gy + 0.02, p.z); o.shade.scale.setScalar(Math.max(0.5, 1.25 - up * 0.08)); o.ring.position.set(p.x, gy + 0.03, p.z);
+        const gy = groundBelow(S, p.x, p.y, p.z), up = p.y + lift - gy; o.shade.visible = gy > -50; o.ring.visible = o.shade.visible && !pick && !S.demo && !p.npc; o.shade.position.set(p.x, gy + 0.02, p.z); o.shade.scale.setScalar(Math.max(0.5, 1.25 - up * 0.08)); o.ring.position.set(p.x, gy + 0.03, p.z);
         // Podpowiedzi: gdzie stanie klocek i co zostanie wykopane
-        const on = !S.demo && p.state === 'play' && p.stun <= 0 && !S.over, t = on ? WY.targets(S, p) : {}, show = t.build && (S.mode === 'build' || p.blocks > 0);
+        if (p.party > 0 && Math.random() < dt * 3) burst(p.x, p.y + tall, p.z, ['#FF7BB0', '#FFD23E', '#FFF4E2'], 3, { v: 1.5, up: 3, size: 0.13, life: 0.9, g: 4 });
+        const on = !S.demo && !p.npc && p.state === 'play' && p.stun <= 0 && !S.over, t = on ? WY.targets(S, p) : {}, show = t.build && (S.mode === 'build' || p.blocks > 0);
         o.build.visible = o.fill.visible = !!show; if (show) { o.build.position.set(t.build[0] + 0.5, t.build[1] + 0.5, t.build[2] + 0.5); o.fill.position.copy(o.build.position); o.fill.material.opacity = 0.16 + 0.07 * Math.sin(time * 5); }
         o.dig.visible = !!(t.dig && p.input.hold && p.input.hold.dig); if (o.dig.visible) o.dig.position.set(t.dig[0] + 0.5, t.dig[1] + 0.5, t.dig[2] + 0.5);
       }
@@ -292,11 +318,12 @@ globalThis.WY = globalThis.WY || {};
     }
 
     function drawBits(dt) {
-      let n = 0;
-      for (let i = bit.length - 1; i >= 0; i--) { const b = bit[i]; b.t += dt; if (b.t > b.d) { bit.splice(i, 1); continue; } b.vy -= b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; }
-      for (const b of bit) { EU.set(b.t * 7, b.t * 5, 0); Q.setFromEuler(EU); V.set(b.x, b.y, b.z); SC.setScalar(b.s * Math.min(1, (b.d - b.t) * 5)); bits.setMatrixAt(n, M.compose(V, Q, SC)); bits.setColorAt(n++, COL.set(b.c)); }
-      bits.count = n; bits.instanceMatrix.needsUpdate = true; if (bits.instanceColor) bits.instanceColor.needsUpdate = true;
-      for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; if (f.t >= f.d) { scene.remove(f.m); f.m.material.dispose(); if (f.m.geometry !== ballGeo) f.m.geometry.dispose(); fx.splice(i, 1); } else f.step(f.m, f.t / f.d); }
+      let n = 0, u = 0;
+      for (let i = wait.length - 1; i >= 0; i--) if ((wait[i].t -= dt) <= 0) wait.splice(i, 1)[0].run();
+      for (let i = bit.length - 1; i >= 0; i--) { const b = bit[i]; b.t += dt; if (b.t > b.d) { bit.splice(i, 1); continue; } b.vy -= b.g * dt; if (b.drag) { const k = Math.max(0, 1 - b.drag * dt); b.vx *= k; b.vy *= k; b.vz *= k; } b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; }
+      for (const b of bit) { EU.set(b.t * 7, b.t * 5, 0); Q.setFromEuler(EU); V.set(b.x, b.y, b.z); SC.setScalar(b.s * Math.min(1, (b.d - b.t) * 5)); M.compose(V, Q, SC); COL.set(b.c); if (b.lit) { sparks.setMatrixAt(u, M); sparks.setColorAt(u++, COL); } else { bits.setMatrixAt(n, M); bits.setColorAt(n++, COL); } }
+      bits.count = n; sparks.count = u; for (const m of [bits, sparks]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+      for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; if (f.t >= f.d) { scene.remove(f.m); f.m.material.dispose(); if (f.m.geometry !== ballGeo && f.m.geometry !== plane) f.m.geometry.dispose(); fx.splice(i, 1); if (f.end) f.end(); } else f.step(f.m, f.t / f.d); }
     }
 
     // Na słabszym komputerze obraz sam obniża jakość, żeby gra szła płynnie.
