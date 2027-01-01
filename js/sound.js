@@ -72,6 +72,8 @@ globalThis.SZ = globalThis.SZ || {};
   const last = {};
   SZ.sound = {
     start,
+    // Kolejna gra może dołożyć własne dźwięki: define(({ tone, hiss, tune }) => ({ nazwa: () => ... }))
+    define(make) { Object.assign(S, make({ tone, hiss, tune, BOOM })); },
     play(name, e) {
       if (!ac || muted || !S[name]) return;
       const key = name + (e && e.el ? e.el : ''); // ten sam dźwięk najwyżej raz na 40 ms

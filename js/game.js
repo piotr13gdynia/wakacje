@@ -310,6 +310,7 @@ globalThis.SZ = globalThis.SZ || {};
 
   // ---------------------------------------------------------------- start
 
+  if (self === top) $('other').hidden = false; // w ramce artefaktu druga gra ma osobny adres
   SZ.sound.muted = muted; drawSound(); show('title'); fit();
   Promise.all([
     ...HEROES.map((h) => new Promise((ok) => { const im = new Image(); im.onload = im.onerror = ok; im.src = pic(h); images[h.id] = im; })),

@@ -7,6 +7,8 @@
 // card    liczby używane w trybie kartowym: obrażenia ładunku i ataku specjalnego
 globalThis.SZ = globalThis.SZ || {};
 
+SZ.PLAYER_COLORS = ['#F0384F', '#2F8BF0', '#FFB300', '#E055C8'];
+
 SZ.HEROES = [
   {
     id: 'grzmot', name: 'Grzmot', species: 'Gepard burzowy', strength: 120,

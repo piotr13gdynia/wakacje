@@ -4,7 +4,6 @@ globalThis.SZ = globalThis.SZ || {};
 (() => {
   const { W, H, DX, DY, idx } = SZ;
   const T = 76, OX = 154, OY = 60, RISE = 14, TAU = Math.PI * 2;
-  SZ.PLAYER_COLORS = ['#F0384F', '#2F8BF0', '#FFB300', '#E055C8'];
   const NAVY = '#1B1433';
 
   const EL = SZ.EL = {
